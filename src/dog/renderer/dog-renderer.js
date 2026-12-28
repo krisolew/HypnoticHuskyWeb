@@ -91,34 +91,40 @@ export async function createDogRenderer({ baseUrl, poses }) {
   const gl = canvas.getContext('webgl', { premultipliedAlpha: true, alpha: true, preserveDrawingBuffer: true });
   if (!gl) throw new Error('WebGL is not available');
 
-  const images = {};
-  const load = async (name, url) => {
-    images[name] = await loadImage(baseUrl + url);
-  };
-  await Promise.all([
-    // Website: only the poses that are needed.
-    ...poses.map(name => load(name, `poses/${name}.webp`)),
-    ...Object.entries(MOUTHS).filter(([name]) => poses.includes(name)).map(([name, { file }]) => load(`${name} mouth`, `heads/${file}.webp`)),
-    ...Object.entries(EARS).filter(([name]) => poses.includes(name)).map(([name, { file }]) => load(`${name} ears`, `heads/${file}.webp`)),
-  ]);
-
   let dog;
   let clip;
   let textures;
   let clipTexture;
   let tint = [1, 1, 1];
 
-  function createProgram(fragment) {
+  // Website: compiling takes up to a second, so it is started first and only asked for when it is ready. Asking earlier
+  // would stop the page.
+  function startProgram(fragment) {
     const program = gl.createProgram();
+    const shaders = [];
     for (const [type, source] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, fragment]]) {
       const shader = gl.createShader(type);
       gl.shaderSource(shader, source);
       gl.compileShader(shader);
-      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(shader));
       gl.attachShader(program, shader);
+      shaders.push(shader);
     }
     gl.bindAttribLocation(program, 0, 'a');
     gl.linkProgram(program);
+    return { program, shaders };
+  }
+
+  const parallel = gl.getExtension('KHR_parallel_shader_compile');
+  async function compiled({ program }) {
+    while (parallel && !gl.isContextLost() && !gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR)) {
+      await new Promise(done => setTimeout(done, 30));
+    }
+  }
+
+  function finishProgram({ program, shaders }) {
+    for (const shader of shaders) {
+      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(shader));
+    }
     const uniforms = {};
     for (let i = 0; i < gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS); i++) {
       const { name } = gl.getActiveUniform(program, i);
@@ -137,9 +143,8 @@ export async function createDogRenderer({ baseUrl, poses }) {
     return texture;
   }
 
-  function createResources() {
-    dog = createProgram(DOG);
-    clip = createProgram(CLIP);
+  function createResources(started = [DOG, CLIP].map(startProgram)) {
+    [dog, clip] = started.map(finishProgram);
     gl.activeTexture(gl.TEXTURE0);
     textures = Object.fromEntries(Object.entries(images).map(([name, image]) => [name, createTexture(image)]));
     clipTexture = createTexture(null);
@@ -150,9 +155,21 @@ export async function createDogRenderer({ baseUrl, poses }) {
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   }
-  createResources();
+  const programs = [DOG, CLIP].map(startProgram);
+  const images = {};
+  const load = async (name, url) => {
+    images[name] = await loadImage(baseUrl + url);
+  };
+  await Promise.all([
+    // Website: only the poses that are needed.
+    ...poses.map(name => load(name, `poses/${name}.webp`)),
+    ...Object.entries(MOUTHS).filter(([name]) => poses.includes(name)).map(([name, { file }]) => load(`${name} mouth`, `heads/${file}.webp`)),
+    ...Object.entries(EARS).filter(([name]) => poses.includes(name)).map(([name, { file }]) => load(`${name} ears`, `heads/${file}.webp`)),
+  ]);
+  await Promise.all(programs.map(compiled));
+  createResources(programs);
   canvas.addEventListener('webglcontextlost', event => event.preventDefault());
-  canvas.addEventListener('webglcontextrestored', createResources);
+  canvas.addEventListener('webglcontextrestored', () => createResources());
 
   function clear() {
     gl.viewport(0, 0, canvas.width, canvas.height);
