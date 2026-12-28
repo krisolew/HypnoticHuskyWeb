@@ -13,6 +13,7 @@ const LARGEST_CANVAS = 1700;
 gsap.registerPlugin(ScrollTrigger);
 
 const NIGHT = '#14233a';
+const DOCK_SINKS = 1.25; // of its height, because its edge lies above it
 
 // The windows of the desktop: they come, two are moved aside, and "Show desktop" sends the last one away.
 function deskTimeline(desk) {
@@ -79,13 +80,15 @@ export function setUpYard({ moves, assets }) {
 
     // The snowdrift with the buttons comes with the page and sinks again before the desktop appears.
     const sunk = ease(ramp(y, at.desk - 0.35 * height, at.desk - 0.02 * height));
-    dock.style.transform = sunk ? `translateY(${sunk * 125}%)` : '';
+    dock.style.transform = sunk ? `translateY(${sunk * DOCK_SINKS * 100}%)` : '';
     dock.style.opacity = sunk === 1 ? 0 : '';
     // It is up before the camera has arrived. It must not hide the paws on the way.
     const covered = Math.min(at.dock, near * height) * (1 - sunk);
     if (covered > 0) current.y = Math.min(current.y, height - covered - PAWS_ABOVE_DOCK - DOG_GROUND * current.scale);
 
-    current.y = Math.max(current.y, height - covered - SCENE.height * current.scale); // nothing below the scene
+    // Nothing shows below the scene, which ends behind what is still to be seen of the snowdrift.
+    const hidden = Math.min(covered, at.dock * Math.max(0, 1 - sunk * DOCK_SINKS));
+    current.y = Math.max(current.y, height - hidden - SCENE.height * current.scale);
 
     // Relative to the position that the style sheet gives the scene.
     world.style.transform = `translate(${current.x - hero.x}px, ${current.y - hero.y}px) scale(${current.scale / hero.scale})`;
