@@ -14,7 +14,7 @@ export default defineConfig({
   workers: 6,
   timeout: 30000,
   use: { baseURL: address },
-  webServer: { command: `npx vite preview --port ${PORT} --strictPort --host 127.0.0.1`, url: address, reuseExistingServer: true },
+  webServer: { command: `npx vite preview --port ${PORT} --strictPort --host 127.0.0.1 --bypass-lock`, url: address, reuseExistingServer: true },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'], launchOptions: { args: GRAPHICS } } },
     { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
