@@ -59,13 +59,13 @@ export const copy = {
   day: {
     title: 'A day of a husky',
     bedTitle: 'Asleep in the bed',
-    bed: 'Leave your computer for a while and it usually goes to bed. It wakes up when you come back.',
+    bed: 'The husky likes a good nap. It curls up in its own bed while you are away.',
     bowlTitle: 'At the bowl',
-    bowl: 'It eats, sits down and licks its muzzle. Always in that order.',
+    bowl: 'It enjoys a good meal and licks its muzzle afterwards.',
     pondTitle: 'Fishing at the pond',
-    pond: 'Every 4 to 8 hours it catches a fish by itself. The fish stays on the snow until you click it.',
+    pond: 'The husky can hunt. Sometimes it comes back from the pond with a fish for you.',
     hillTitle: 'Howling on the hill',
-    hill: 'You can carry it anywhere. Put it down on the hill and it howls.',
+    hill: 'It loves to howl. Carry it up the hill, or anywhere else you like.',
     picture: 'The yard with the husky in four places: asleep in its bed, eating at the bowl, catching a fish at the pond and howling on the hill.',
   },
   seasons: {
