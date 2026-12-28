@@ -9,9 +9,9 @@ const [folder, address = `http://localhost:4173${new URL(site.url).pathname}`, o
 const SIZES = [[360, 640], [390, 844], [768, 1024], [1440, 900], [2560, 1080], [2560, 1440]].filter(([width]) => !only || only.split(',').includes(String(width)));
 // Parts of the way through a section, for each of them.
 const STOPS = {
-  '.yard': [0, 0.08, 0.2, 0.32],
-  '.desk': [0, 0.1, 0.22, 0.32, 0.45, 0.58, 0.78, 0.9, 0.96],
-  '.year': [0.02, 0.07, 0.13, 0.2, 0.26, 0.33, 0.39, 0.46, 0.55, 0.62, 0.69, 0.75, 0.81, 0.87, 0.92, 1],
+  '.yard': [0, 0.065, 0.16, 0.26],
+  '.desk': [0.227, 0.281, 0.347, 0.401, 0.475, 0.544, 0.652, 0.718, 0.753],
+  '.year': [0.173, 0.215, 0.266, 0.325, 0.376, 0.435, 0.485, 0.544, 0.62, 0.679, 0.738, 0.789, 0.84, 0.89, 0.933, 1],
   '.download': [0, 0.5, 1],
   '.footer': [1],
 };
@@ -32,7 +32,7 @@ await Promise.all(SIZES.map(async ([width, height]) => {
         const top = element.getBoundingClientRect().top + window.scrollY;
         window.scrollTo(0, top + Math.max(0, element.offsetHeight - window.innerHeight) * u);
       }, [section, part]);
-      await page.waitForTimeout(250);
+      await page.waitForTimeout(1000);
       const picture = await page.screenshot({ type: 'jpeg', quality: 85 });
       await sharp(picture).toFile(`${folder}/${width}x${height}${section}-${part}.jpg`);
       pictures.push(await sharp(picture).resize(w, h).toBuffer());

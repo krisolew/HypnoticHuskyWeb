@@ -1,5 +1,6 @@
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { ease, ramp, travel, viewOf } from '../scene/camera.js';
+import { clamp, ease, ramp, travel, viewOf } from '../scene/camera.js';
+import { onSoftScroll, softScroll } from '../scene/follow.js';
 import { SCENE } from '../scene/size.js';
 import { drawSpiral } from '../scene/spiral.js';
 
@@ -39,6 +40,10 @@ export function setUpYear() {
   let size = null;
   let views = [];
   let whole = null;
+  let start = 0; // scroll positions, in pixels
+  let end = 0;
+  let placedAt = null;
+  const decoded = []; // the pictures of the seasons, ready to be drawn
 
   const show = (element, opacity) => {
     element.style.opacity = opacity;
@@ -53,6 +58,9 @@ export function setUpYear() {
     const free = isTall ? { share: [1, 0.5], at: [0.5, 0.36] } : { share: [0.6, 0.85], at: [0.66, 0.5] };
     views = STOPS.map(stop => viewOf({ ...size, middle: stop.middle, size: stop.size.map(length => length * part), ...free }));
     whole = viewOf({ ...size, middle: [isTall ? 985 : 940, 620], size: [SCENE.width, SCENE.height] });
+    start = year.offsetTop + size.height;
+    end = year.offsetTop + year.offsetHeight - size.height;
+    placedAt = null;
     if (wipe.width !== size.width || wipe.height !== size.height) Object.assign(wipe, size);
   }
 
@@ -65,10 +73,13 @@ export function setUpYear() {
   }
 
   function place() {
-    const start = year.offsetTop;
-    const t = ramp(window.scrollY, start, start + year.offsetHeight - size.height);
+    const y = clamp(softScroll(), start - 1, end);
+    if (y === placedAt) return;
+    placedAt = y;
+    const t = ramp(y, start, end);
     // It lies over the yard as soon as the spiral there has covered everything.
-    view.style.opacity = window.scrollY >= start - 1 ? 1 : 0;
+    view.style.opacity = y >= start ? 1 : 0;
+    view.style.pointerEvents = y >= start ? 'auto' : 'none'; // the dog below can be clicked until then
 
     const camera = cameraAt(t);
     for (const layer of layers) layer.style.transform = `translate(${camera.x}px, ${camera.y}px) scale(${camera.scale})`;
@@ -91,7 +102,13 @@ export function setUpYear() {
     // The seasons: each one comes out of a spiral over the one before.
     const progress = WIPES.map(([from, to]) => ramp(t, from, to));
     const season = progress.filter(p => p === 1).length;
-    pictures.forEach((picture, i) => { picture.style.visibility = i === season ? 'visible' : 'hidden'; });
+    // The next one already lies behind it, so that it is painted when the spiral has finished.
+    const isWiping = progress.some(p => p > 0 && p < 1);
+    pictures.forEach((picture, i) => {
+      const isNext = isWiping && i === season + 1;
+      picture.style.visibility = i === season || isNext ? 'visible' : 'hidden';
+      picture.style.zIndex = isNext ? -1 : '';
+    });
     const shown = progress.filter(p => p > 0.4).length;
     names.forEach((name, i) => name.classList.toggle('is-now', i === shown));
 
@@ -99,31 +116,45 @@ export function setUpYear() {
       drawSpiral({ canvas: wipe, progress: 1 - ramp(t, ...UNWIND), middle: { x: camera.x + 1262 * camera.scale, y: camera.y + 640 * camera.scale }, fill: NIGHT });
     } else {
       const current = progress.findIndex(p => p > 0 && p < 1);
-      const picture = pictures[current + 1]?.querySelector('img');
       drawSpiral({
-        canvas: wipe, progress: current >= 0 && picture.complete && picture.naturalWidth ? ease(progress[current]) : 0,
+        canvas: wipe, progress: current >= 0 && decoded[current + 1] ? ease(progress[current]) : 0,
         middle: { x: camera.x + 985 * camera.scale, y: camera.y + 900 * camera.scale },
-        fill: context => context.drawImage(picture, camera.x, camera.y, SCENE.width * camera.scale, SCENE.height * camera.scale),
+        fill: context => context.drawImage(decoded[current + 1], camera.x, camera.y, SCENE.width * camera.scale, SCENE.height * camera.scale),
       });
     }
+  }
+
+  // Drawing a picture for the first time decodes it and stops the page for a moment, so that is done before, elsewhere.
+  async function decode(picture, i) {
+    const img = picture.querySelector('img');
+    if (!img.complete || !img.naturalWidth) await new Promise(done => img.addEventListener('load', done, { once: true }));
+    try {
+      decoded[i] = await createImageBitmap(await (await fetch(img.currentSrc)).blob());
+    } catch {
+      decoded[i] = img;
+    }
+    placedAt = null;
+    place();
   }
 
   const near = new IntersectionObserver(([entry]) => {
     if (!entry.isIntersecting) return;
     year.classList.add('is-near');
     near.disconnect();
-  }, { rootMargin: '150% 0px' });
+    pictures.forEach((picture, i) => { if (i > 0) decode(picture, i); });
+  }, { rootMargin: '50% 0px' });
   near.observe(year);
 
   measure();
   ScrollTrigger.create({
-    trigger: year, start: 'top bottom', end: 'bottom top', onUpdate: place,
+    trigger: year, start: 'top bottom', end: 'bottom top',
     onRefresh: () => {
       measure();
       place();
     },
   });
   place();
+  onSoftScroll(place);
   window.addEventListener('resize', () => {
     measure();
     place();
