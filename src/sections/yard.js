@@ -1,7 +1,8 @@
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { createLiveDog, DOG_RECT } from '../dog/live-dog.js';
-import { DOG_GROUND, dogView, ease, mixViews, PAWS_ABOVE_DOCK, ramp } from '../scene/camera.js';
+import { clamp, DOG_GROUND, dogView, ease, mixViews, PAWS_ABOVE_DOCK, ramp } from '../scene/camera.js';
+import { onSoftScroll, softScroll } from '../scene/follow.js';
 import { SCENE } from '../scene/size.js';
 import { createSnow } from '../scene/snow.js';
 import { drawSpiral } from '../scene/spiral.js';
@@ -57,6 +58,7 @@ export function setUpYard({ moves, assets }) {
   let current = null;
   let at = {}; // scroll positions, in pixels
   let isCovered = false; // by the spiral at the end
+  let placedAt = null;
 
   const desk = document.querySelector('.desk');
   const wipe = desk.querySelector('.wipe');
@@ -67,7 +69,9 @@ export function setUpYard({ moves, assets }) {
       current = hero;
       return;
     }
-    const y = window.scrollY;
+    const y = clamp(softScroll(), 0, at.end);
+    if (y === placedAt) return;
+    placedAt = y;
     const { height } = at;
     const near = ramp(y, 0, height);
     const back = ramp(y, at.desk - 0.35 * height, at.desk + 0.5 * height);
@@ -113,7 +117,7 @@ export function setUpYard({ moves, assets }) {
     const { clientWidth: width, clientHeight: height } = view;
     hero = { x: world.offsetLeft, y: world.offsetTop, scale: world.offsetWidth / SCENE.width };
     if (moves) {
-      at = { height, dock: dock.offsetHeight, desk: desk.offsetTop, end: desk.offsetTop + desk.offsetHeight - height };
+      at = { height, dock: dock.offsetHeight, desk: desk.offsetTop + height, end: desk.offsetTop + desk.offsetHeight - 2 * height };
       close = dogView({ width, height, dock: at.dock });
       // The windows of the desktop are placed around the dog.
       desk.style.setProperty('--dog-x', `${640 * hero.scale + hero.x}px`);
@@ -122,14 +126,16 @@ export function setUpYard({ moves, assets }) {
       if (wipe.width !== width || wipe.height !== height) Object.assign(wipe, { width, height });
       snow.resize();
     }
+    placedAt = null;
     place();
   }
 
   if (moves) {
     snow = createSnow({ canvas: yard.querySelector('.snow') });
-    ScrollTrigger.create({ trigger: yard, start: 'top top', end: 'bottom top', onUpdate: place, onRefresh: measure });
+    ScrollTrigger.create({ trigger: yard, start: 'top top', end: 'bottom top', onRefresh: measure });
+    onSoftScroll(place);
     gsap.ticker.add((_time, delta) => {
-      if (lively && inView && !isCovered && !document.hidden) snow.draw(Math.min(delta, 100) / 1000, window.scrollY);
+      if (lively && inView && !isCovered && !document.hidden) snow.draw(Math.min(delta, 100) / 1000, softScroll());
     });
   }
 
