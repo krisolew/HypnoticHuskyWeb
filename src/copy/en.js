@@ -129,7 +129,6 @@ export const copy = {
     metaTitle: 'Licence of HypnoticHusky',
     metaDescription: 'What you may do with HypnoticHusky, in plain language.',
     title: 'Licence',
-    draft: 'This is a draft. It has not been reviewed yet.',
     intro: 'HypnoticHusky is free, but it is not open source. This is what that means.',
     mayTitle: 'You may',
     may1: 'download the app and use it for free, at home and at work,',
