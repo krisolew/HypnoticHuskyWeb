@@ -126,7 +126,8 @@ main:focus { outline: none; }
 
 .moves .yard__view { position: sticky; top: 0; }
 .moves .demo { position: relative; display: flex; flex-direction: column; min-height: 190vh; min-height: 190svh; pointer-events: none; }
-.moves .dock { position: sticky; bottom: 0; margin-top: auto; pointer-events: auto; }
+/* A layer of its own. Without it, painting it again when it starts to sink stops the page for a moment. */
+.moves .dock { will-change: transform; position: sticky; bottom: 0; margin-top: auto; pointer-events: auto; }
 .moves .aurora {
   display: block; position: absolute; left: 0; top: 0; width: 100%; height: 100%; mix-blend-mode: screen; opacity: .1;
   background: url('/assets/scenes/winter-1280.webp') 0 0 / 100% 100%;
@@ -256,8 +257,10 @@ kbd { display: inline-block; min-width: 2.2em; padding: .15em .5em .2em; border:
 
 /* ---- With motion: the desktop and the year are laid over the pinned scenes, and the scripts move them */
 
-/* Starts where the last window height of the demo starts, so that it is there without scrolling in. */
-.moves .desk { position: relative; margin-top: -100vh; margin-top: -100svh; height: 340vh; height: 340svh; padding: 0; pointer-events: none; }
+/* Both sections lie over the end of the one before, so that they are there without scrolling in. The scenes follow the page
+   softly and can be up to one window height behind it, so there is one more window height at the start of both, and at the
+   end of the desktop, in which a section is pinned but does not move yet or any more. */
+.moves .desk { position: relative; margin-top: -200vh; margin-top: -200svh; height: 540vh; height: 540svh; padding: 0; pointer-events: none; }
 .moves .desk__inner { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
 .moves .desk__shade { position: absolute; inset: 0; visibility: hidden; background: linear-gradient(100deg, rgb(16 28 48 / 88%), rgb(16 28 48 / 60%) 38%, transparent 62%); -webkit-mask-image: linear-gradient(#000 40%, transparent 62%); mask-image: linear-gradient(#000 40%, transparent 62%); }
 .moves .desk__words { position: relative; visibility: hidden; padding: clamp(4.8rem, 11svh, 8rem) 0 0 var(--edge); max-width: calc(35rem + var(--edge)); }
@@ -271,7 +274,7 @@ kbd { display: inline-block; min-width: 2.2em; padding: .15em .5em .2em; border:
 .moves .window--budget { width: clamp(17rem, 38vw, 40rem); height: clamp(14rem, 50svh, 32rem); left: min(100vw - clamp(17rem, 38vw, 40rem) - 3vw, var(--dog-x) + 7vw); top: calc(var(--dog-y) - 32svh); }
 
 /* Lies over the end of the yard. The script shows it when the spiral there has covered everything. */
-.moves .year { position: relative; margin-top: -100vh; margin-top: -100svh; height: 640vh; height: 640svh; }
+.moves .year { position: relative; margin-top: -300vh; margin-top: -300svh; height: 740vh; height: 740svh; pointer-events: none; }
 .moves .year__view { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; padding: 0; background: var(--night); opacity: 0; }
 .moves .year__scroll { position: absolute; inset: 0; overflow: hidden; border: 0; border-radius: 0; }
 .moves .year__world { position: absolute; left: 0; top: 0; width: 2000px; height: 1125px; min-width: 0; transform-origin: 0 0; }
@@ -305,8 +308,8 @@ kbd { display: inline-block; min-width: 2.2em; padding: .15em .5em .2em; border:
 }
 
 @media (max-aspect-ratio: 4/5) {
-  .moves .desk { height: 300vh; height: 300svh; }
-  .moves .year { height: 540vh; height: 540svh; }
+  .moves .desk { height: 500vh; height: 500svh; }
+  .moves .year { height: 640vh; height: 640svh; }
   .moves .desk__shade { background: rgb(16 28 48 / 78%); -webkit-mask-image: linear-gradient(#000 45%, transparent 60%); mask-image: linear-gradient(#000 45%, transparent 60%); }
   .moves .window--budget { height: 40svh; top: max(var(--words), var(--dog-y) - 21svh); }
   .moves .window--notes { height: 32svh; top: max(var(--words), var(--dog-y) - 18svh); }

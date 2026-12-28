@@ -39,6 +39,55 @@ test('scrolling through the page causes no errors, no outside requests and no si
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 });
 
+test('the camera follows a jump of the page softly and arrives', async ({ page }) => {
+  await page.goto('./');
+  await expect(page.locator('.has-live-dog')).toBeVisible();
+  const zooms = await page.evaluate(async () => {
+    const world = document.querySelector('.yard .world');
+    const start = world.getBoundingClientRect().width;
+    const zoom = () => world.getBoundingClientRect().width / start;
+    const seen = [zoom()];
+    window.scrollTo(0, window.innerHeight / 2);
+    for (const began = performance.now(); performance.now() - began < 2000;) {
+      await new Promise(requestAnimationFrame);
+      seen.push(zoom());
+    }
+    return seen;
+  });
+  const steps = zooms.slice(1).map((zoom, i) => zoom - zooms[i]);
+  const way = zooms.at(-1) - zooms[0];
+  expect(way).toBeGreaterThan(0.1);
+  expect(steps.filter(step => step > 0).length).toBeGreaterThan(2); // a jump is one step. Slow machines show few pictures
+  expect(Math.min(...steps)).toBeGreaterThanOrEqual(0);
+  expect(steps.at(-1)).toBe(0);
+});
+
+for (const [name, viewport] of [['a desktop', { width: 1280, height: 720 }], ['a phone', { width: 390, height: 844 }]]) {
+  test(`a pinned scene always fills the window of ${name}, also while it follows the page`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await page.goto('./');
+    await expect(page.locator('.has-live-dog')).toBeVisible();
+    const gaps = await page.evaluate(async () => {
+      const [yard, year] = ['.yard__view', '.year__view'].map(name => document.querySelector(name));
+      const fills = view => Math.abs(view.getBoundingClientRect().top) < 1.5;
+      const section = document.querySelector('.year');
+      const end = section.getBoundingClientRect().bottom + window.scrollY - window.innerHeight;
+      const found = [];
+      const step = window.innerHeight / 4;
+      const check = async y => {
+        window.scrollTo(0, y);
+        await new Promise(requestAnimationFrame);
+        await new Promise(requestAnimationFrame);
+        if (!fills(year.style.opacity === '1' ? year : yard)) found.push(Math.round(y));
+      };
+      for (let y = 0; y < end; y += step) await check(y);
+      for (let y = end - 1; y > 0; y -= step) await check(y);
+      return found;
+    });
+    expect(gaps).toEqual([]);
+  });
+}
+
 test('the live dog stops while it cannot be seen', async ({ page }) => {
   await page.goto('./');
   await expect(page.locator('.has-live-dog')).toBeVisible();
