@@ -1,0 +1,128 @@
+@import '@fontsource/almendra/latin-700.css';
+@import '@fontsource-variable/atkinson-hyperlegible-next/wght.css';
+
+:root {
+  /* Taken from the winter picture. Amber is the light in the windows and only marks the main action. */
+  --night: #14233a;
+  --sky: #21374f;
+  --aurora: #9dd2aa;
+  --violet: #4e4972;
+  --snow: #e6eef6;
+  --snow-shade: #bacbdb;
+  --amber: #f2b75c;
+  --ink: #1d2430;
+  --display: 'Almendra', Georgia, serif;
+  --text: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
+  --edge: clamp(1.25rem, 5vw, 5rem);
+}
+
+*, ::before, ::after { box-sizing: border-box; }
+html { background: var(--night); -webkit-text-size-adjust: 100%; }
+body { margin: 0; color: var(--snow); background: var(--night); font: 400 1.125rem/1.55 var(--text); }
+h1, h2, h3, p { margin: 0; }
+h1, h2 { font-family: var(--display); font-weight: 700; text-wrap: balance; }
+button { font: inherit; color: inherit; }
+main:focus { outline: none; }
+:focus-visible { outline: 3px solid var(--aurora); outline-offset: 3px; }
+
+.skip { position: fixed; z-index: 20; left: 1rem; top: -5rem; padding: .75rem 1.25rem; background: var(--snow); color: var(--ink); }
+.skip:focus { top: 1rem; }
+
+.header { position: fixed; z-index: 10; inset: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .75rem var(--edge); pointer-events: none; }
+.header > * { pointer-events: auto; }
+.brand { display: inline-flex; align-items: center; gap: .6rem; min-height: 44px; color: var(--snow); font: 700 1.3rem/1 var(--display); text-decoration: none; }
+.brand svg { width: 2.4rem; fill: none; stroke: currentColor; stroke-width: 4.4; stroke-linecap: round; stroke-linejoin: round; }
+/* The name is already the title of the page, so the header repeats it only further down. */
+.moves .brand span { opacity: 0; transition: opacity .3s; }
+.moves .is-below .brand span, .moves .brand:focus-visible span { opacity: 1; }
+.pause { width: 44px; height: 44px; padding: 10px; border: 2px solid var(--snow); border-radius: 50%; background: var(--night); cursor: pointer; }
+.pause svg { display: block; width: 100%; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.pause:not(.is-paused) .pause__off, .pause.is-paused .pause__on { display: none; }
+
+/* ---- The yard: the scene fills the window, and what follows lies on it */
+
+.yard { position: relative; }
+.yard__view { position: relative; height: 100vh; height: 100svh; overflow: hidden; }
+
+/* All positions inside are parts of the 2000x1125 scene. The size keeps the window filled, the offsets keep the dog and the cabin in it. */
+.world {
+  --focus: .47;
+  --w: max(100vw, 177.78vh);
+  --w: max(100vw, 177.78svh);
+  --h: calc(var(--w) * .5625);
+  position: absolute; width: var(--w); height: var(--h); transform-origin: 0 0;
+  left: clamp(100vw - var(--w), 50vw - var(--w) * var(--focus), 0px);
+  top: calc((100vh - var(--h)) * .72);
+  top: calc((100svh - var(--h)) * .72);
+}
+.world__picture img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+@media (max-aspect-ratio: 4/5) {
+  .world { --focus: .32; --w: 199vh; --w: 199svh; }
+  .world__picture img { left: 7.5%; width: 50%; }
+}
+
+/* A copy of the painted northern lights that slowly sways over them. */
+.aurora { display: none; }
+
+.dog { position: absolute; left: 22.299%; top: 54.754%; width: 17.741%; height: 28.036%; padding: 0; border: 0; border-radius: 45%; background: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.dog.is-hit { cursor: pointer; }
+.dog canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+.dog__still { position: absolute; left: -.926%; top: 3.75%; width: 106.667%; height: 90%; filter: brightness(.95) drop-shadow(0 2px 4px rgb(28 40 66 / 40%)); }
+.has-live-dog .dog canvas { opacity: 1; }
+.has-live-dog .dog__still { visibility: hidden; }
+
+.night { position: absolute; inset: 0 0 auto; height: 58%; background: radial-gradient(ellipse 62% 100% at 14% 0%, rgb(16 28 48 / 82%), rgb(16 28 48 / 62%) 50%, transparent); pointer-events: none; }
+.snow { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+.hero { position: absolute; inset: 0 0 auto; height: 100vh; height: 100svh; pointer-events: none; }
+.hero__text { position: relative; padding: clamp(5rem, 13svh, 9rem) var(--edge) 0; max-width: calc(34rem + var(--edge)); }
+.hero h1 { font-size: clamp(2.9rem, 1.6rem + 4.6vw, 6rem); line-height: .95; letter-spacing: -.01em; }
+.hero__promise { margin-top: 1rem; font-size: clamp(1.2rem, 1rem + .8vw, 1.6rem); line-height: 1.35; max-width: 30ch; text-wrap: balance; }
+.hero__hint { margin-top: 1rem; color: var(--aurora); }
+
+/* The buttons lie in a snowdrift that comes up in front of the scene. */
+.dock { position: relative; color: var(--ink); background: var(--snow); box-shadow: 0 2px var(--snow); }
+.dock__edge { position: absolute; left: 0; bottom: calc(100% - 1px); width: 100%; height: clamp(26px, 4vw, 60px); overflow: visible; }
+.dock__snow { fill: var(--snow); }
+.dock__line { fill: none; stroke: var(--ink); stroke-width: 2.5; vector-effect: non-scaling-stroke; }
+.dock__inside { display: grid; gap: 1.25rem clamp(2rem, 5vw, 5rem); max-width: 84rem; margin: auto; padding: .5rem var(--edge) 1.75rem; }
+.dock h2 { font-size: clamp(1.7rem, 1.2rem + 1.6vw, 2.6rem); line-height: 1.1; }
+.dock__words p { margin-top: .5rem; max-width: 46ch; }
+.dock .dock__broken { display: none; font-weight: 700; }
+.is-broken .dock__broken { display: block; }
+.is-broken .dock__groups { display: none; }
+.dock__groups { display: grid; gap: .9rem; align-content: center; }
+.group { display: flex; flex-wrap: wrap; gap: .5rem; }
+.group h3 { flex-basis: 100%; font: 600 1rem/1.3 var(--text); }
+.group button { min-height: 44px; padding: .45rem 1.05rem; border: 2px solid var(--ink); border-radius: 1.4rem 1.1rem 1.5rem 1rem; background: #fff; cursor: pointer; transition: transform .12s; }
+.group button:hover:not(:disabled) { background: var(--snow-shade); }
+.group button:active:not(:disabled) { transform: translateY(2px); }
+.group button[aria-pressed='true'] { background: var(--sky); color: #fff; }
+.group button:disabled { border-style: dashed; cursor: default; }
+.dock :focus-visible { outline-color: var(--sky); }
+@media (min-width: 900px) { .dock__inside { grid-template-columns: 5fr 6fr; align-items: center; } }
+@media (max-width: 599px) {
+  .night { background: linear-gradient(rgb(16 28 48 / 80%), rgb(16 28 48 / 62%) 60%, transparent); }
+  .dock__words p:not(.dock__broken) { font-size: 1rem; line-height: 1.4; }
+  .dock__inside { gap: .8rem; padding-bottom: 1rem; }
+  .group { gap: .4rem; }
+  .group button { flex: 1 1 auto; padding-inline: .6rem; font-size: 1rem; }
+}
+
+/* ---- With motion: the scene stays while the page scrolls over it */
+
+.moves .yard__view { position: sticky; top: 0; }
+.moves .demo { position: relative; display: flex; flex-direction: column; min-height: 160vh; min-height: 160svh; pointer-events: none; }
+.moves .dock { position: sticky; bottom: 0; margin-top: auto; pointer-events: auto; }
+.moves .aurora {
+  display: block; position: absolute; left: 0; top: 0; width: 100%; height: 100%; mix-blend-mode: screen; opacity: .1;
+  background: url('/assets/scenes/winter-1280.webp') 0 0 / 100% 100%;
+  -webkit-mask-image: radial-gradient(ellipse 34% 40% at 24% 24%, #000 35%, transparent);
+  mask-image: radial-gradient(ellipse 34% 40% at 24% 24%, #000 35%, transparent);
+  animation: sway 17s ease-in-out infinite alternate;
+}
+.is-resting .aurora { animation-play-state: paused; }
+@keyframes sway {
+  from { transform: skewX(0); opacity: .08; }
+  to { transform: translateX(-1.2%) skewX(2.4deg); opacity: .5; }
+}
