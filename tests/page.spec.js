@@ -195,8 +195,9 @@ test.describe('the download', () => {
 test.describe('the build', () => {
   test.skip(({ browserName }) => browserName !== 'chromium', 'Needs no browser');
 
+  // The builds run at the same time, but each into its own folder, so they do not need Vite's lock.
   const build = (env, folder) => {
-    execFileSync(process.execPath, ['node_modules/vite/bin/vite.js', 'build', '--logLevel', 'error', '--outDir', folder, '--emptyOutDir'], { env: { ...process.env, ...env }, stdio: 'pipe' });
+    execFileSync(process.execPath, ['node_modules/vite/bin/vite.js', 'build', '--logLevel', 'error', '--outDir', folder, '--emptyOutDir', '--bypass-lock'], { env: { ...process.env, ...env }, stdio: 'pipe' });
     return readFileSync(`${folder}/index.html`, 'utf8');
   };
 

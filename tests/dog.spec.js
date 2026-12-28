@@ -11,7 +11,18 @@ async function open(page) {
   return problems;
 }
 
-const rests = (page, pose) => expect.poll(() => state(page).then(s => (s.next ? null : s.pose)), { intervals: [100] }).toBe(pose);
+// The dog has to rest in the pose within 5 seconds of its own time. That runs slower than the clock where few pictures are
+// drawn, as in WebKit on Windows, so the clock only ends the waiting for a dog that never arrives.
+async function rests(page, pose) {
+  const { time: start } = await state(page);
+  let needed;
+  await expect.poll(async () => {
+    const { next, pose: now, time } = await state(page);
+    needed = time - start;
+    return next ? null : now;
+  }, { intervals: [100], timeout: 20000 }).toBe(pose);
+  expect(needed).toBeLessThan(5000);
+}
 
 // The chest of the sitting dog, in the window.
 async function chest(page) {
