@@ -1,0 +1,153 @@
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { expect, test } from '@playwright/test';
+
+const WINDOWS = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36';
+const PHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
+
+function watch(page) {
+  const problems = [];
+  page.on('console', message => message.type() === 'error' && problems.push(message.text()));
+  page.on('pageerror', error => problems.push(error.message));
+  page.on('requestfailed', request => problems.push(`failed: ${request.url()}`));
+  page.on('response', response => response.status() >= 400 && problems.push(`${response.status()}: ${response.url()}`));
+  return problems;
+}
+
+async function scrollThrough(page) {
+  await page.evaluate(async () => {
+    for (let y = 0; y <= document.documentElement.scrollHeight; y += window.innerHeight / 3) {
+      window.scrollTo(0, y);
+      await new Promise(done => setTimeout(done, 40));
+    }
+  });
+}
+
+test('scrolling through the page causes no errors, no outside requests and no sideways scrolling', async ({ page, baseURL }) => {
+  const problems = watch(page);
+  const outside = [];
+  page.on('request', request => {
+    const { origin, protocol } = new URL(request.url());
+    if (protocol.startsWith('http') && origin !== new URL(baseURL).origin) outside.push(request.url());
+  });
+  await page.goto('./');
+  await expect(page.locator('.has-live-dog')).toBeVisible();
+  await scrollThrough(page);
+  await expect(page.getByAltText('The husky, curled up asleep in the snow.')).toBeInViewport();
+  expect(problems).toEqual([]);
+  expect(outside).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+});
+
+test('the live dog stops while it cannot be seen', async ({ page }) => {
+  await page.goto('./');
+  await expect(page.locator('.has-live-dog')).toBeVisible();
+  const runs = () => page.evaluate(async () => (await window.hypnoticHusky.ready).state().running);
+  expect(await runs()).toBe(true);
+  await page.evaluate(() => document.querySelector('.download').scrollIntoView());
+  await expect.poll(runs).toBe(false);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect.poll(runs).toBe(true);
+});
+
+test('with reduced motion nothing is pinned and every word can be seen', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  const problems = watch(page);
+  await page.goto('./');
+  expect(await page.locator('.moves').count()).toBe(0);
+  for (const name of ['It lives under your windows', 'A day of a husky', 'At the bowl', 'Howling on the hill', 'Four seasons, one yard', 'Take it home']) {
+    const heading = page.getByRole('heading', { name });
+    await heading.scrollIntoViewIfNeeded();
+    await expect(heading).toBeInViewport();
+  }
+  expect(await page.evaluate(() => [...document.querySelectorAll('*')].filter(e => getComputedStyle(e).position === 'sticky').length)).toBe(0);
+  expect(problems).toEqual([]);
+  await context.close();
+});
+
+test('every control can be reached with the keyboard and shows it', async ({ page, browserName }) => {
+  await page.goto('./');
+  await expect(page.locator('.has-live-dog')).toBeVisible();
+  const seen = [];
+  for (let i = 0; i < 26; i++) {
+    await page.keyboard.press('Tab');
+    const found = await page.evaluate(() => {
+      const { activeElement: e } = document;
+      return { name: (e.getAttribute('aria-label') ?? e.textContent).trim(), outline: getComputedStyle(e).outlineStyle, top: e.getBoundingClientRect().top };
+    });
+    if (found.name.length > 200) continue;
+    expect(found.outline, found.name).toBe('solid');
+    seen.push(found.name);
+  }
+  const names = ['Pause motion', 'Belly up', 'Give a paw', 'How do I remove it?'];
+  // Safari leaves out links until the visitor changes a setting.
+  if (browserName !== 'webkit') names.push('Skip to the content', 'Download', 'Licence');
+  for (const name of names) expect(seen).toContain(name);
+});
+
+test('the licence page and the notices are there', async ({ page }) => {
+  await page.goto('./');
+  await page.getByRole('link', { name: 'Licence' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Licence' })).toBeVisible();
+  const notices = await page.request.get(await page.getByRole('link', { name: 'Third-party notices' }).evaluate(link => link.href));
+  expect(await notices.text()).toContain('SIL OPEN FONT LICENSE');
+});
+
+test.describe('the download', () => {
+  test('is coming soon before the release, without a broken link', async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, userAgent: WINDOWS });
+    const page = await context.newPage();
+    await page.addInitScript(() => Object.defineProperty(navigator, 'userAgentData', { value: undefined }));
+    await page.goto('./');
+    test.skip(await page.locator('a[href$=".exe"]').count() > 0, 'The release is published');
+    await expect(page.locator('.soon')).toContainText('Coming soon');
+    await expect(page.getByRole('button', { name: 'Copy link' })).toHaveCount(0);
+    await context.close();
+  });
+
+  test('is a link to copy on other systems', async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, userAgent: PHONE });
+    const page = await context.newPage();
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'userAgentData', { value: undefined });
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText: async text => { window.copied = text; } } });
+    });
+    await page.goto('./');
+    await expect(page.locator('.soon')).toBeHidden();
+    await page.locator('.download .copy-link').click();
+    await expect(page.locator('.other__answer')).toHaveText('The link is copied.');
+    expect(await page.evaluate(() => window.copied)).toBe(await page.locator('link[rel="canonical"]').getAttribute('href'));
+    await context.close();
+  });
+});
+
+test.describe('the build', () => {
+  test.skip(({ browserName }) => browserName !== 'chromium', 'Needs no browser');
+
+  const build = (env, folder) => {
+    execFileSync(process.execPath, ['node_modules/vite/bin/vite.js', 'build', '--logLevel', 'error', '--outDir', folder, '--emptyOutDir'], { env: { ...process.env, ...env }, stdio: 'pipe' });
+    return readFileSync(`${folder}/index.html`, 'utf8');
+  };
+
+  test('of a published release has the link, the date and the checksum', () => {
+    const sha256 = 'ab'.repeat(32);
+    const html = build({ SITE_RELEASE: JSON.stringify({ published: true, version: '2.1.0', date: '2027-01-31', bytes: 151200000, sha256 }) }, 'test-results/published');
+    expect(html).toContain('/releases/download/v2.1.0/HypnoticHusky-Setup-2.1.0.exe"');
+    expect(html).toContain('31 January 2027');
+    expect(html).toContain('151 MB');
+    expect(html).toContain(sha256);
+    expect(html).not.toContain('Coming soon');
+  });
+
+  test('stops when a published release is incomplete', () => {
+    expect(() => build({ SITE_RELEASE: '{"published":true,"date":null}' }, 'test-results/broken')).toThrow(/needs a date/);
+  });
+
+  test('for the root of a domain has no trace of the old path', () => {
+    const html = build({ SITE_URL: 'https://example.org/' }, 'test-results/root');
+    expect(html).toContain('<link rel="canonical" href="https://example.org/">');
+    expect(html).not.toContain('HypnoticHuskyWeb/assets');
+    expect(html).toMatch(/src="\/assets\/index-/);
+  });
+});

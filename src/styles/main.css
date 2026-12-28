@@ -1,0 +1,324 @@
+@import '@fontsource/almendra/latin-700.css';
+@import '@fontsource-variable/atkinson-hyperlegible-next/wght.css';
+
+:root {
+  /* Taken from the winter picture. Amber is the light in the windows and only marks the main action. */
+  --night: #14233a;
+  --sky: #21374f;
+  --aurora: #9dd2aa;
+  --violet: #4e4972;
+  --snow: #e6eef6;
+  --snow-shade: #bacbdb;
+  --amber: #f2b75c;
+  --ink: #1d2430;
+  --display: 'Almendra', Georgia, serif;
+  --text: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
+  --edge: clamp(1.25rem, 5vw, 5rem);
+}
+
+*, ::before, ::after { box-sizing: border-box; }
+html { background: var(--night); -webkit-text-size-adjust: 100%; scroll-padding-top: 5.5rem; } /* room for the header */
+@media (min-width: 2000px) and (min-height: 1200px) { html { font-size: 125%; } }
+body { margin: 0; color: var(--snow); background: var(--night); font: 400 1.125rem/1.55 var(--text); }
+h1, h2, h3, p { margin: 0; }
+p, li { text-wrap: pretty; }
+h1, h2 { font-family: var(--display); font-weight: 700; text-wrap: balance; }
+button { font: inherit; color: inherit; }
+main:focus { outline: none; }
+:focus-visible { outline: 3px solid var(--aurora); outline-offset: 3px; }
+
+.skip { position: fixed; z-index: 20; left: 1rem; top: -5rem; padding: .75rem 1.25rem; background: var(--snow); color: var(--ink); }
+.skip:focus { top: 1rem; }
+
+.header { position: fixed; z-index: 10; inset: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .75rem var(--edge); pointer-events: none; }
+.header > * { pointer-events: auto; }
+.brand { display: inline-flex; align-items: center; gap: .6rem; min-height: 44px; color: var(--snow); font: 700 1.3rem/1 var(--display); text-decoration: none; }
+.brand svg { width: 2.4rem; fill: none; stroke: currentColor; stroke-width: 4.4; stroke-linecap: round; stroke-linejoin: round; }
+/* The name is already the title of the page, so the header repeats it only further down. */
+.moves .brand span { opacity: 0; transition: opacity .3s; }
+.moves .is-below .brand span, .moves .brand:focus-visible span { opacity: 1; }
+.header::before { content: ''; position: absolute; z-index: -1; inset: 0 0 -1.5rem; background: linear-gradient(rgb(16 28 48 / 72%), transparent); }
+.header.is-solid::before { inset: 0; background: var(--night); border-bottom: 2px solid var(--violet); }
+.header__actions { display: flex; align-items: center; gap: .75rem; }
+.action { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: .6rem 1.5rem; border: 2px solid var(--ink); border-radius: 1.6rem 1.3rem 1.8rem 1.2rem; background: var(--amber); color: var(--ink); font: 650 1.15rem/1.2 var(--text); text-decoration: none; cursor: pointer; }
+.action:hover { background: #ffd07f; }
+.action--small { min-height: 44px; padding: .4rem 1.1rem; font-size: 1rem; }
+.action--large { min-height: 60px; padding-inline: 2.2rem; font-size: 1.3rem; }
+.for-others, .not-windows .for-windows { display: none; }
+.not-windows .for-others { display: block; }
+.pause { width: 44px; height: 44px; padding: 10px; border: 2px solid var(--snow); border-radius: 50%; background: var(--night); cursor: pointer; }
+.pause svg { display: block; width: 100%; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.pause:not(.is-paused) .pause__off, .pause.is-paused .pause__on { display: none; }
+
+/* ---- The yard: the scene fills the window, and what follows lies on it */
+
+.yard { position: relative; }
+.yard__view { position: relative; height: 100vh; height: 100svh; overflow: hidden; }
+
+/* All positions inside are parts of the 2000x1125 scene. The size keeps the window filled, the offsets keep the dog and the cabin in it. */
+.world {
+  --focus: .47;
+  --w: max(100vw, 177.78vh);
+  --w: max(100vw, 177.78svh);
+  --h: calc(var(--w) * .5625);
+  position: absolute; width: var(--w); height: var(--h); transform-origin: 0 0;
+  left: clamp(100vw - var(--w), 50vw - var(--w) * var(--focus), 0px);
+  top: calc((100vh - var(--h)) * .72);
+  top: calc((100svh - var(--h)) * .72);
+}
+.world__picture img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+@media (max-aspect-ratio: 4/5) {
+  .world { --focus: .32; --w: 199vh; --w: 199svh; }
+  .world__picture img { left: 7.5%; width: 50%; }
+}
+
+/* A copy of the painted northern lights that slowly sways over them. */
+.aurora { display: none; }
+
+.dog { position: absolute; left: 22.299%; top: 54.754%; width: 17.741%; height: 28.036%; padding: 0; border: 0; border-radius: 45%; background: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.dog.is-hit { cursor: pointer; }
+.dog canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+.dog__still { position: absolute; left: -.926%; top: 3.75%; width: 106.667%; height: 90%; filter: brightness(.95) drop-shadow(0 2px 4px rgb(28 40 66 / 40%)); }
+.has-live-dog .dog canvas { opacity: 1; }
+.has-live-dog .dog__still { visibility: hidden; }
+
+.night { position: absolute; inset: 0 0 auto; height: 58%; background: radial-gradient(ellipse 62% 100% at 14% 0%, rgb(16 28 48 / 82%), rgb(16 28 48 / 62%) 50%, transparent); pointer-events: none; }
+.snow { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+.hero { position: absolute; inset: 0 0 auto; height: 100vh; height: 100svh; pointer-events: none; }
+.hero__text { position: relative; padding: clamp(5rem, 13svh, 9rem) var(--edge) 0; max-width: calc(34rem + var(--edge)); }
+.hero h1 { font-size: clamp(2.9rem, 1.6rem + 4.6vw, 6rem); line-height: .95; letter-spacing: -.01em; }
+.hero__promise { margin-top: 1rem; font-size: clamp(1.2rem, 1rem + .8vw, 1.6rem); line-height: 1.35; max-width: 30ch; text-wrap: balance; }
+.hero .for-windows, .hero .for-others { margin-top: 1.4rem; pointer-events: auto; }
+.hero .action { pointer-events: auto; }
+.hero__hint { margin-top: 1rem; color: var(--aurora); }
+
+/* The buttons lie in a snowdrift that comes up in front of the scene. */
+.dock { position: relative; color: var(--ink); background: var(--snow); box-shadow: 0 2px var(--snow); }
+.dock__edge { position: absolute; left: 0; bottom: calc(100% - 1px); width: 100%; height: clamp(26px, 4vw, 60px); overflow: visible; }
+.dock__snow { fill: var(--snow); }
+.dock__line { fill: none; stroke: var(--ink); stroke-width: 2.5; vector-effect: non-scaling-stroke; }
+.dock__inside { display: grid; gap: 1.25rem clamp(2rem, 5vw, 5rem); max-width: 84rem; margin: auto; padding: .5rem var(--edge) 1.75rem; }
+.dock h2 { font-size: clamp(1.7rem, 1.2rem + 1.6vw, 2.6rem); line-height: 1.1; }
+.dock__words p { margin-top: .5rem; max-width: 46ch; }
+.dock .dock__broken { display: none; font-weight: 700; }
+.is-broken .dock__broken { display: block; }
+.is-broken .dock__groups { display: none; }
+.dock__groups { display: grid; gap: .9rem; align-content: center; }
+.group { display: flex; flex-wrap: wrap; gap: .5rem; }
+.group h3 { flex-basis: 100%; font: 600 1rem/1.3 var(--text); }
+.group button { min-height: 44px; padding: .45rem 1.05rem; border: 2px solid var(--ink); border-radius: 1.4rem 1.1rem 1.5rem 1rem; background: #fff; cursor: pointer; transition: transform .12s; }
+.group button:hover:not(:disabled) { background: var(--snow-shade); }
+.group button:active:not(:disabled) { transform: translateY(2px); }
+.group button[aria-pressed='true'] { background: var(--sky); color: #fff; }
+.group button:disabled { border-style: dashed; cursor: default; }
+.dock :focus-visible { outline-color: var(--sky); }
+@media (min-width: 900px) { .dock__inside { grid-template-columns: 5fr 6fr; align-items: center; } }
+@media (max-width: 599px) {
+  .night { background: linear-gradient(rgb(16 28 48 / 80%), rgb(16 28 48 / 62%) 60%, transparent); }
+  .dock__words p:not(.dock__broken) { font-size: 1rem; line-height: 1.4; }
+  .dock__inside { gap: .8rem; padding-bottom: 1rem; }
+  .group { gap: .4rem; }
+  .group button { flex: 1 1 auto; padding-inline: .6rem; font-size: 1rem; }
+}
+
+/* ---- With motion: the scene stays while the page scrolls over it */
+
+.moves .yard__view { position: sticky; top: 0; }
+.moves .demo { position: relative; display: flex; flex-direction: column; min-height: 190vh; min-height: 190svh; pointer-events: none; }
+.moves .dock { position: sticky; bottom: 0; margin-top: auto; pointer-events: auto; }
+.moves .aurora {
+  display: block; position: absolute; left: 0; top: 0; width: 100%; height: 100%; mix-blend-mode: screen; opacity: .1;
+  background: url('/assets/scenes/winter-1280.webp') 0 0 / 100% 100%;
+  -webkit-mask-image: radial-gradient(ellipse 34% 40% at 24% 24%, #000 35%, transparent);
+  mask-image: radial-gradient(ellipse 34% 40% at 24% 24%, #000 35%, transparent);
+  animation: sway 17s ease-in-out infinite alternate;
+}
+.is-resting .aurora { animation-play-state: paused; }
+@keyframes sway {
+  from { transform: skewX(0); opacity: .08; }
+  to { transform: translateX(-1.2%) skewX(2.4deg); opacity: .5; }
+}
+
+/* ---- Under your windows. Without motion this is a picture of the uncovered dog */
+
+.desk { padding: clamp(3rem, 8vw, 7rem) var(--edge); }
+.desk__words { max-width: 34rem; }
+.desk h2, .download h2 { font-size: clamp(2.1rem, 1.3rem + 2.8vw, 4rem); line-height: 1.02; }
+.desk__words p { margin-top: .9rem; }
+.keys { white-space: nowrap; }
+kbd { display: inline-block; min-width: 2.2em; padding: .15em .5em .2em; border: 2px solid var(--ink); border-bottom-width: 5px; border-radius: .5em; background: var(--snow); color: var(--ink); font: 650 .95em/1.3 var(--text); text-align: center; }
+.desk__screen { position: relative; margin-top: 2rem; aspect-ratio: 16 / 9; overflow: hidden; border: 3px solid var(--ink); border-radius: 1rem; }
+.desk__picture, .desk__picture picture, .still, .year__world picture { position: absolute; inset: 0; }
+.desk__picture picture img, .year__world picture img { display: block; width: 100%; height: 100%; }
+.still { pointer-events: none; }
+.still img, .still__shade { position: absolute; }
+.still__shade { background: radial-gradient(closest-side, rgb(28 40 66 / 46%) 30%, transparent); }
+.desk .wipe { display: none; }
+
+.window { position: absolute; display: flex; flex-direction: column; overflow: hidden; border: 2.5px solid var(--ink); border-radius: .9rem .8rem 1rem .7rem; background: #fbfdff; color: var(--ink); font-size: clamp(.7rem, 1.2vw, 1rem); }
+.window__bar { display: flex; align-items: center; gap: .4em; padding: .45em .8em; border-bottom: 2px solid var(--ink); background: var(--snow-shade); font-weight: 600; white-space: nowrap; }
+.window__bar span { margin-right: auto; overflow: hidden; text-overflow: ellipsis; }
+.window__bar i { width: .75em; height: .75em; border: 2px solid var(--ink); border-radius: 50%; }
+.window__page { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .6em; padding: .8em 1em; min-height: 0; }
+.window svg { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; min-height: 0; }
+.window--player { left: 2%; top: 34%; width: 21%; height: 46%; }
+.window--player .window__page { background: #d8d5ea; }
+.record { width: 55%; flex: 0 1 60%; }
+.track { width: 80%; height: .5em; border: 2px solid var(--ink); border-radius: 1em; background: linear-gradient(90deg, var(--violet) 38%, #fff 38%); }
+.window--budget { left: 56%; top: 24%; width: 38%; height: 58%; }
+.chart { width: 78%; flex: 0 1 60%; }
+.cells { width: 100%; flex: 0 0 28%; border: 1.5px solid var(--snow-shade); background: repeating-linear-gradient(90deg, transparent 0 calc(25% - 1.5px), var(--snow-shade) calc(25% - 1.5px) 25%), repeating-linear-gradient(transparent 0 calc(33.4% - 1.5px), var(--snow-shade) calc(33.4% - 1.5px) 33.4%); }
+.window--notes { display: none; }
+.window--notes ul { margin: 0; padding: 0; list-style: none; width: 100%; font-size: 1.15em; }
+.window--notes li { padding: .35em 0 .35em 1.9em; position: relative; }
+.window--notes li::before { content: ''; position: absolute; left: .1em; top: .62em; width: 1em; height: 1em; border: 2px solid var(--ink); border-radius: .25em; }
+.window--notes .done { text-decoration: line-through; }
+.window--notes .done::before { background: var(--aurora); }
+.taskbar { position: absolute; inset: auto 0 0; display: flex; align-items: center; justify-content: center; gap: .7rem; height: 3.1rem; border-top: 2.5px solid var(--ink); background: var(--sky); }
+.taskbar svg { width: 2rem; fill: none; stroke: var(--snow); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.taskbar i { width: 1.8rem; height: 1.8rem; border: 2px solid var(--ink); border-radius: .5rem; background: #d8d5ea; }
+.taskbar i:nth-of-type(2) { background: var(--aurora); }
+.taskbar i:nth-of-type(3) { background: var(--snow); }
+
+/* ---- The day and the seasons. Without motion: one picture with every place, then the words */
+
+.year__view { padding: clamp(2rem, 6vw, 5rem) var(--edge); }
+.year__scroll { overflow-x: auto; border: 3px solid var(--ink); border-radius: 1rem; }
+.year__world { position: relative; min-width: 800px; aspect-ratio: 2000 / 1125; }
+.year__view > .wipe, .year__front, .year__world picture:not([data-season='winter']), .still[data-still='blanket'] { display: none; }
+.card { margin-top: 2.5rem; }
+.card h2 { font-size: clamp(1.8rem, 1.2rem + 1.9vw, 2.9rem); line-height: 1.05; }
+.card h3 { font: 700 1.35rem/1.2 var(--display); }
+.card p { max-width: 60ch; }
+.winding { display: none; }
+.stops { display: grid; gap: 1.25rem 3rem; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); margin: 1.25rem 0 0; padding: 0; list-style: none; }
+.seasons > p { margin-top: .6rem; }
+.seasons__names { display: grid; gap: 1.5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); margin: 1.25rem 0 0; padding: 0; list-style: none; }
+.season__picture img { display: block; width: 100%; height: auto; margin-top: .5rem; border: 3px solid var(--ink); border-radius: 1rem; }
+
+/* ---- Download */
+
+.download { position: relative; z-index: 1; scroll-margin-top: -5.5rem; background: radial-gradient(ellipse 90% 34rem at 80% 0, rgb(78 73 114 / 55%), transparent), radial-gradient(ellipse 70% 30rem at 12% 12%, rgb(76 142 130 / 32%), transparent), var(--night); }
+.download__edge { position: absolute; left: 0; bottom: calc(100% - 1px); width: 100%; height: clamp(26px, 4vw, 60px); fill: var(--night); display: none; }
+.download__inside { display: grid; gap: clamp(3rem, 6vw, 5rem) clamp(2.5rem, 7vw, 7rem); max-width: 84rem; margin: auto; padding: clamp(6.5rem, 9vw, 8rem) var(--edge) clamp(3rem, 6vw, 5rem); }
+.get > p { margin-top: .6rem; font-size: 1.3rem; }
+.get .action { margin-top: 1.6rem; }
+.soon { margin-top: 1.6rem; padding: 1rem 1.3rem; border: 2px dashed var(--aurora); border-radius: 1.2rem 1rem 1.3rem .9rem; max-width: 34rem; }
+.soon strong { display: block; font: 700 1.6rem/1.2 var(--display); }
+.other { margin-top: 1.6rem; }
+.other h3, .install h3, .faq h3 { font: 700 1.7rem/1.15 var(--display); }
+.other__answer { overflow-wrap: anywhere; min-height: 1.55em; margin-top: .5rem; }
+.facts { display: flex; flex-wrap: wrap; gap: 1rem 2.2rem; margin: 1.8rem 0 0; }
+.facts dt { color: var(--snow-shade); font-size: 1rem; }
+.facts dd { margin: 0; font-weight: 600; }
+.facts__sum { flex-basis: 100%; }
+.facts code { font: 500 .95rem/1.5 ui-monospace, Consolas, monospace; overflow-wrap: anywhere; }
+.install ol { margin: 1rem 0 0; padding-left: 1.4rem; max-width: 34rem; }
+.install li { padding: .3rem 0 .3rem .4rem; }
+.install li::marker { font: 700 1.3rem var(--display); color: var(--aurora); }
+/* The pattern of the blanket between the questions. */
+.faq details { border-top: 6px solid transparent; border-image: repeating-linear-gradient(115deg, var(--snow-shade) 0 2px, transparent 2px 9px) 6; padding: .2rem 0; }
+.faq h3 { margin-bottom: 1rem; }
+.faq summary { padding: .8rem 2.4rem .8rem 0; font-weight: 600; font-size: 1.2rem; cursor: pointer; list-style: none; position: relative; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: ''; position: absolute; right: .6rem; top: 1.35rem; width: .7rem; height: .7rem; border: 2.5px solid var(--aurora); transform: rotate(45deg); }
+.faq details[open] summary::after { background: var(--aurora); }
+.faq details p { max-width: 62ch; margin-bottom: .9rem; }
+.faq pre { margin: 0 0 .9rem; padding: .8rem 1rem; overflow-x: auto; border: 2px solid var(--violet); border-radius: .7rem; background: #0e1a2c; font: 500 .95rem/1.5 ui-monospace, Consolas, monospace; }
+@media (min-width: 900px) {
+  .download__inside { grid-template: auto 1fr / 5fr 6fr; }
+  .faq { grid-column: 2; grid-row: 1 / span 2; }
+  .install { align-self: start; }
+}
+
+.footer { position: relative; background: var(--night); color: var(--ink); }
+.den { position: relative; height: clamp(12rem, 24vw, 21rem); }
+.den__snow { position: absolute; inset: auto 0 -1px; width: 100%; height: 55%; }
+.den__dog { position: absolute; left: 50%; bottom: -8%; width: clamp(15rem, 30vw, 27rem); height: auto; translate: -50%; transform-origin: 50% 80%; }
+.footer__words { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 2rem; padding: 1.5rem var(--edge) 2rem; background: var(--snow); }
+.footer nav { display: flex; flex-wrap: wrap; gap: 0 1.6rem; }
+.footer a, .paper__page a { color: var(--ink); text-underline-offset: .2em; padding: .5rem 0; }
+.footer a { margin-top: -.5rem; }
+.footer :focus-visible, .paper :focus-visible { outline-color: var(--sky); }
+
+/* ---- The licence page */
+
+.paper { background: var(--snow); color: var(--ink); }
+.paper__header { padding: 1rem var(--edge); }
+.paper .brand { color: var(--ink); }
+.paper__page { max-width: calc(44rem + 2 * var(--edge)); margin: auto; padding: 1.5rem var(--edge) 5rem; }
+.paper__page h1 { font-size: clamp(2.6rem, 2rem + 3vw, 4rem); line-height: 1; }
+.paper__page h2 { margin-top: 2.2rem; font-size: 1.8rem; }
+.paper__page p, .paper__page ul { margin-top: .8rem; }
+.paper__page li { padding: .2rem 0; }
+.paper__draft { display: inline-block; padding: .3rem .9rem; border: 2px dashed var(--ink); border-radius: .8rem; font-weight: 600; }
+.paper__links { display: flex; flex-wrap: wrap; gap: .5rem 2rem; }
+
+/* ---- With motion: the desktop and the year are laid over the pinned scenes, and the scripts move them */
+
+/* Starts where the last window height of the demo starts, so that it is there without scrolling in. */
+.moves .desk { position: relative; margin-top: -100vh; margin-top: -100svh; height: 340vh; height: 340svh; padding: 0; pointer-events: none; }
+.moves .desk__inner { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
+.moves .desk__shade { position: absolute; inset: 0; visibility: hidden; background: linear-gradient(100deg, rgb(16 28 48 / 88%), rgb(16 28 48 / 60%) 38%, transparent 62%); -webkit-mask-image: linear-gradient(#000 40%, transparent 62%); mask-image: linear-gradient(#000 40%, transparent 62%); }
+.moves .desk__words { position: relative; visibility: hidden; padding: clamp(4.8rem, 11svh, 8rem) 0 0 var(--edge); max-width: calc(35rem + var(--edge)); }
+.moves .desk__screen { position: static; margin: 0; border: 0; }
+.moves .desk__picture { display: none; }
+.moves .desk .wipe, .moves .year .wipe { display: block; position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.moves .window { visibility: hidden; will-change: transform; }
+.moves .taskbar { visibility: hidden; }
+.moves .window--notes { display: flex; width: clamp(15rem, 27vw, 27rem); height: clamp(13rem, 40svh, 24rem); left: calc(var(--dog-x) - clamp(15rem, 27vw, 27rem) * .5); top: calc(var(--dog-y) - clamp(13rem, 40svh, 24rem) * .55); }
+.moves .window--player { width: clamp(12rem, 20vw, 20rem); height: clamp(12rem, 36svh, 22rem); left: max(4vw, var(--dog-x) - 29vw); top: calc(var(--dog-y) - 15svh); }
+.moves .window--budget { width: clamp(17rem, 38vw, 40rem); height: clamp(14rem, 50svh, 32rem); left: min(100vw - clamp(17rem, 38vw, 40rem) - 3vw, var(--dog-x) + 7vw); top: calc(var(--dog-y) - 32svh); }
+
+/* Lies over the end of the yard. The script shows it when the spiral there has covered everything. */
+.moves .year { position: relative; margin-top: -100vh; margin-top: -100svh; height: 640vh; height: 640svh; }
+.moves .year__view { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; padding: 0; background: var(--night); opacity: 0; }
+.moves .year__scroll { position: absolute; inset: 0; overflow: hidden; border: 0; border-radius: 0; }
+.moves .year__world { position: absolute; left: 0; top: 0; width: 2000px; height: 1125px; min-width: 0; transform-origin: 0 0; }
+.moves .year__world picture, .moves .year__front, .moves .still[data-still='blanket'] { display: block; }
+.moves .year__front { pointer-events: none; }
+/* Browsers load "lazy" pictures from several windows away. Hidden ones wait until the script sees the year coming. */
+.moves .year:not(.is-near) :is(picture, .still) { display: none; }
+.moves .card h2 { font-size: clamp(1.6rem, 1.3rem + .9vw, 2.1rem); }
+.moves .card { position: absolute; z-index: 1; margin: 0; padding: 1.4rem 1.7rem 1.5rem; width: min(27rem, 100vw - 2 * var(--edge)); left: var(--edge); border: 2.5px solid var(--ink); border-radius: 1.8rem 1.4rem 2rem 1.3rem; background: var(--snow); color: var(--ink); }
+.moves .day { bottom: 9svh; }
+.moves .seasons { top: clamp(5rem, 12svh, 8rem); }
+.moves .winding { display: inline-block; width: 1.25em; height: 1.25em; margin: -.3em .35em -.2em -.1em; fill: none; stroke: var(--violet); stroke-width: 4.5; stroke-linecap: round; }
+.winding path { stroke-dasharray: 1 1; }
+.moves .stops { margin-top: .8rem; }
+.moves .stops { grid-template-columns: 1fr; }
+.moves .stop { grid-area: 1 / 1; }
+.moves .stop p { margin-top: .3rem; }
+.moves .seasons__names { grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 0 .75rem; margin-top: 1rem; }
+.moves .season { padding-bottom: .15rem; border-bottom: 4px solid transparent; }
+.moves .season.is-now { border-color: var(--violet); }
+.moves .season span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.moves .season b { font-weight: 500; }
+.moves .season.is-now b { font-weight: 750; }
+.moves .season__picture { display: none; }
+.moves .download__edge { display: block; }
+.moves .den__dog { animation: sleep 5.2s ease-in-out infinite alternate; }
+.is-paused .den__dog { animation-play-state: paused; }
+@keyframes sleep {
+  from { transform: scaleY(1); }
+  to { transform: scaleY(1.018); }
+}
+
+@media (max-aspect-ratio: 4/5) {
+  .moves .desk { height: 300vh; height: 300svh; }
+  .moves .year { height: 540vh; height: 540svh; }
+  .moves .desk__shade { background: rgb(16 28 48 / 78%); -webkit-mask-image: linear-gradient(#000 45%, transparent 60%); mask-image: linear-gradient(#000 45%, transparent 60%); }
+  .moves .window--budget { height: 40svh; top: max(var(--words), var(--dog-y) - 21svh); }
+  .moves .window--notes { height: 32svh; top: max(var(--words), var(--dog-y) - 18svh); }
+  .moves .window--player { height: 28svh; top: max(var(--words) + 2rem, var(--dog-y) - 15svh); }
+  .moves .desk__words { padding: 4.8rem var(--edge) 0; }
+  .moves .desk__words p { margin-top: .5rem; line-height: 1.4; }
+  .moves .day { bottom: 1.25rem; }
+  .moves .seasons { top: 4.5rem; padding: 1rem 1.2rem; }
+  .moves .seasons p { font-size: 1rem; line-height: 1.4; }
+}
+@media (max-width: 479px) {
+  .header .brand span { display: none; }
+  .hero h1 { font-size: 2.75rem; }
+}

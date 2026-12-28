@@ -1,0 +1,131 @@
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { ease, ramp, travel, viewOf } from '../scene/camera.js';
+import { SCENE } from '../scene/size.js';
+import { drawSpiral } from '../scene/spiral.js';
+
+const NIGHT = '#14233a';
+
+// The stops of the day. middle and size: the part of the scene to show, in its units.
+const STOPS = [
+  { name: 'bed', middle: [1262, 625], size: [470, 330] },
+  { name: 'bowl', middle: [1325, 765], size: [500, 370] },
+  { name: 'pond', middle: [490, 735], size: [500, 370] },
+  { name: 'hill', middle: [1840, 490], size: [400, 300] },
+];
+const SEASONS = ['winter', 'spring', 'summer', 'autumn'];
+
+// Parts of the way through this section, 0..1.
+const UNWIND = [0, 0.05];
+const STOP = 0.13; // for each stop
+const TRAVEL = 0.055; // the part of it that the camera takes to the next one
+const BACK = [4 * STOP, 4 * STOP + 0.08]; // to the whole scene
+const WIPES = [[0.65, 0.73], [0.77, 0.85], [0.88, 0.96]];
+
+// The pinned scene in which the camera visits the places of a day, and which then goes through the seasons.
+export function setUpYear() {
+  const year = document.querySelector('.year');
+  const view = year.querySelector('.year__view');
+  const layers = [...year.querySelectorAll('.year__world')]; // behind and in front of the spiral
+  const [world] = layers;
+  const wipe = year.querySelector('.wipe');
+  const dayCard = year.querySelector('.day');
+  const seasonCard = year.querySelector('.seasons');
+  const stops = [...dayCard.querySelectorAll('.stop')];
+  const names = [...seasonCard.querySelectorAll('.season')];
+  const dogs = Object.fromEntries([...year.querySelectorAll('.still')].map(dog => [dog.dataset.still, dog]));
+  const pictures = SEASONS.map(season => world.querySelector(`[data-season="${season}"]`));
+  const winding = dayCard.querySelector('.winding path');
+
+  let size = null;
+  let views = [];
+  let whole = null;
+
+  const show = (element, opacity) => {
+    element.style.opacity = opacity;
+    element.style.visibility = opacity > 0 ? 'visible' : 'hidden';
+  };
+
+  function measure() {
+    size = { width: view.clientWidth, height: view.clientHeight };
+    const isTall = size.width < size.height * 0.8;
+    // Beside the card with the words on wide windows, above it on tall ones.
+    const part = isTall ? 0.72 : 1;
+    const free = isTall ? { share: [1, 0.5], at: [0.5, 0.36] } : { share: [0.6, 0.85], at: [0.66, 0.5] };
+    views = STOPS.map(stop => viewOf({ ...size, middle: stop.middle, size: stop.size.map(length => length * part), ...free }));
+    whole = viewOf({ ...size, middle: [isTall ? 985 : 940, 620], size: [SCENE.width, SCENE.height] });
+    if (wipe.width !== size.width || wipe.height !== size.height) Object.assign(wipe, size);
+  }
+
+  function cameraAt(t) {
+    for (let i = 0; i < 3; i++) {
+      const border = (i + 1) * STOP;
+      if (t < border + TRAVEL / 2) return t < border - TRAVEL / 2 ? views[i] : travel(views[i], views[i + 1], ramp(t, border - TRAVEL / 2, border + TRAVEL / 2), size);
+    }
+    return travel(views[3], whole, ramp(t, ...BACK), size);
+  }
+
+  function place() {
+    const start = year.offsetTop;
+    const t = ramp(window.scrollY, start, start + year.offsetHeight - size.height);
+    // It lies over the yard as soon as the spiral there has covered everything.
+    view.style.opacity = window.scrollY >= start - 1 ? 1 : 0;
+
+    const camera = cameraAt(t);
+    for (const layer of layers) layer.style.transform = `translate(${camera.x}px, ${camera.y}px) scale(${camera.scale})`;
+
+    // Only one dog at a time. They change while the camera is on its way.
+    const stopAt = Math.min(3, Math.floor(t / STOP));
+    const inDay = t < BACK[0];
+    STOPS.forEach(({ name }, i) => {
+      const [from, to] = [i * STOP, (i + 1) * STOP];
+      const opacity = Math.min(i === 0 ? 1 : ramp(t, from, from + 0.012), 1 - ramp(t, to - 0.012, to));
+      show(dogs[name], opacity);
+      show(stops[i], Math.min(i === 0 ? 1 : ramp(t, from, from + 0.015), i === 3 ? 1 : 1 - ramp(t, to - 0.015, to)));
+    });
+    show(dogs.blanket, ramp(t, BACK[0] + 0.01, BACK[0] + 0.03));
+    stops.forEach((stop, i) => stop.toggleAttribute('data-now', inDay && i === stopAt));
+    winding.style.strokeDashoffset = 1 - ramp(t, 0, BACK[0]);
+    show(dayCard, Math.min(ramp(t, 0.03, 0.05), 1 - ramp(t, BACK[0], BACK[0] + 0.03)));
+    show(seasonCard, ramp(t, BACK[0] + 0.05, BACK[1]));
+
+    // The seasons: each one comes out of a spiral over the one before.
+    const progress = WIPES.map(([from, to]) => ramp(t, from, to));
+    const season = progress.filter(p => p === 1).length;
+    pictures.forEach((picture, i) => { picture.style.visibility = i === season ? 'visible' : 'hidden'; });
+    const shown = progress.filter(p => p > 0.4).length;
+    names.forEach((name, i) => name.classList.toggle('is-now', i === shown));
+
+    if (t < UNWIND[1]) {
+      drawSpiral({ canvas: wipe, progress: 1 - ramp(t, ...UNWIND), middle: { x: camera.x + 1262 * camera.scale, y: camera.y + 640 * camera.scale }, fill: NIGHT });
+    } else {
+      const current = progress.findIndex(p => p > 0 && p < 1);
+      const picture = pictures[current + 1]?.querySelector('img');
+      drawSpiral({
+        canvas: wipe, progress: current >= 0 && picture.complete && picture.naturalWidth ? ease(progress[current]) : 0,
+        middle: { x: camera.x + 985 * camera.scale, y: camera.y + 900 * camera.scale },
+        fill: context => context.drawImage(picture, camera.x, camera.y, SCENE.width * camera.scale, SCENE.height * camera.scale),
+      });
+    }
+  }
+
+  const near = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) return;
+    year.classList.add('is-near');
+    near.disconnect();
+  }, { rootMargin: '150% 0px' });
+  near.observe(year);
+
+  measure();
+  ScrollTrigger.create({
+    trigger: year, start: 'top bottom', end: 'bottom top', onUpdate: place,
+    onRefresh: () => {
+      measure();
+      place();
+    },
+  });
+  place();
+  window.addEventListener('resize', () => {
+    measure();
+    place();
+  });
+}
