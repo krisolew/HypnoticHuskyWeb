@@ -23,6 +23,11 @@ export function createLick({ rng }) {
       lickAt = fed ? now : now + between(10000, 30000);
     },
 
+    // Website: lick as soon as the dog may.
+    start(now) {
+      lickAt = now;
+    },
+
     // may: whether the dog may start to lick or go on with it. Returns the picture.
     update(now, may) {
       if (!may) stop(now);

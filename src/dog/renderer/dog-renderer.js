@@ -83,26 +83,24 @@ async function loadImage(url) {
   return createImageBitmap(await response.blob(), { premultiplyAlpha: 'premultiply', colorSpaceConversion: 'none' });
 }
 
-export async function createDogRenderer({ baseUrl, onError = message => console.error(message) }) {
-  const images = {};
-  const load = async (name, url) => {
-    try {
-      images[name] = await loadImage(baseUrl + url);
-    } catch (error) {
-      onError(`Cannot load ${url}: ${error.message}`);
-    }
-  };
-  await Promise.all([
-    ...Object.keys(DRAWINGS).map(name => load(name, `poses/${name}.png`)),
-    ...Object.entries(MOUTHS).map(([name, { file }]) => load(`${name} mouth`, `heads/${file}.png`)),
-    ...Object.entries(EARS).map(([name, { file }]) => load(`${name} ears`, `heads/${file}.png`)),
-  ]);
-
+export async function createDogRenderer({ baseUrl, poses }) {
+  // Website: a missing WebGL is found out before anything is loaded.
   const canvas = document.createElement('canvas');
   canvas.width = STAGE.width;
   canvas.height = STAGE.height;
   const gl = canvas.getContext('webgl', { premultipliedAlpha: true, alpha: true, preserveDrawingBuffer: true });
   if (!gl) throw new Error('WebGL is not available');
+
+  const images = {};
+  const load = async (name, url) => {
+    images[name] = await loadImage(baseUrl + url);
+  };
+  await Promise.all([
+    // Website: only the poses that are needed.
+    ...poses.map(name => load(name, `poses/${name}.webp`)),
+    ...Object.entries(MOUTHS).filter(([name]) => poses.includes(name)).map(([name, { file }]) => load(`${name} mouth`, `heads/${file}.webp`)),
+    ...Object.entries(EARS).filter(([name]) => poses.includes(name)).map(([name, { file }]) => load(`${name} ears`, `heads/${file}.webp`)),
+  ]);
 
   let dog;
   let clip;

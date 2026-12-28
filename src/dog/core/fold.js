@@ -18,6 +18,11 @@ export function createFold({ rng }) {
       foldAt = now + between(6000, 20000);
     },
 
+    // Website: fold the ears as soon as the dog may.
+    start(now) {
+      foldAt = now;
+    },
+
     // may: whether the dog may keep its ears folded. canStart: whether it may begin to fold them.
     // Returns the picture, and how strongly its ears turn towards the next one (above 0) or the previous one.
     update(now, seconds, may, canStart) {

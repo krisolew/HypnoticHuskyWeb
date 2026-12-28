@@ -222,6 +222,30 @@ export function createMotion({ rng }) {
       }
     },
 
+    // Website: starts a movement of the sitting dog at once. Returns whether that was possible.
+    perform(now, name) {
+      if (lastPose !== 'sit' || !canMove() || lick.isLicking() || fold.isFolding()) return false;
+      if (name === 'paw') {
+        if (moving.paws[0]) return false;
+        move(now, 'paws', 0, LIFT, 2);
+      } else if (name === 'ears') {
+        fold.start(now);
+      } else if (name === 'pant') {
+        pantEnd = now + between(2500, 5000);
+        pantAt = pantEnd + between(5000, 11000);
+      } else if (name === 'lick') {
+        pantEnd = now; // the mouth has to be closed first
+        pantAt = now + between(5000, 11000);
+        lick.start(now);
+      }
+      return true;
+    },
+
+    // Website: whether nothing but breathing, the tail and the head moves, so that the picture may stop here.
+    isCalm(now) {
+      return open === 0 && now > pantEnd && !lick.isLicking() && !fold.isFolding() && isResting() && (now < blinkAt || now > blinkAt + BLINK_MS);
+    },
+
     // Close the mouth and rest ears and paws, so that a clip can start exactly from the still pose.
     // Lasts until release() or until the pose changes.
     settle() {

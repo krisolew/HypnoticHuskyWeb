@@ -10,12 +10,16 @@ const DOG_PART = STAGE.height / WINDOW_HEIGHT; // the dog is drawn in the upper 
 const NEAR = 0.5; // how far from its window the dog notices the cursor, in windows
 const SOLID = 40; // opacity (0..255) from which a pixel counts as the dog
 
+// Website: Safari before version 18 does not know canvas filters. There the soft shadow is the shadow that the canvas
+// itself draws for a shape outside of the picture.
+const KNOWS_FILTER = 'filter' in CanvasRenderingContext2D.prototype;
+
 const clamp = (x, low, high) => Math.max(low, Math.min(high, x));
 const ease = x => x * x * (3 - 2 * x);
 const mix = (a, b, u) => a + (b - a) * u;
 
 // Draws the dog as the main process tells it: poses, steps, clips, shadow and the things in front of it.
-export function createStage({ canvas, dog, fetchFrame, rng = Math.random, onBrokenClip = () => {} }) {
+export function createStage({ canvas, dog, fetchFrame, rng = Math.random, onBrokenClip = () => {}, hasFilter = KNOWS_FILTER }) {
   const context = canvas.getContext('2d');
   const before = document.createElement('canvas'); // the picture from which a crossfade starts
   const motion = createMotion({ rng });
@@ -168,10 +172,26 @@ export function createStage({ canvas, dog, fetchFrame, rng = Math.random, onBrok
     target.restore();
   }
 
+  // Website: lets the next fill be soft, by radius in pixels, with or without canvas filters.
+  function soften(target, radius) {
+    if (hasFilter) {
+      target.filter = `blur(${radius}px)`;
+      return;
+    }
+    const away = canvas.width * 2;
+    target.setTransform(1, 0, 0, 1, -away, 0);
+    target.shadowColor = target.fillStyle;
+    target.shadowBlur = radius * 2;
+    target.shadowOffsetX = away;
+    target.fillStyle = '#000';
+  }
+
   function fillOutline(target, { outline, size }, offset) {
-    target.filter = `blur(${(size * canvas.height) / 3}px)`;
+    target.save();
+    soften(target, (size * canvas.height) / 3);
     trace(target, outline.map(p => ({ x: p.x + offset.x, y: p.y + offset.y })));
     target.fill();
+    target.restore();
   }
 
   // The ellipse between those of two poses.
@@ -180,11 +200,13 @@ export function createStage({ canvas, dog, fetchFrame, rng = Math.random, onBrok
     const { width, height } = canvas;
     const size = part('size') * height;
     const top = part('bottom') * height - 1.5 * size;
-    target.filter = `blur(${size * 0.5}px)`;
+    target.save();
+    soften(target, size * 0.5);
     target.beginPath();
     target.ellipse(((part('left') + part('right')) / 2 + offset.x) * width, top + 1.05 * size + offset.y * height,
       ((part('right') - part('left')) / 2) * width, 1.05 * size, 0, 0, Math.PI * 2);
     target.fill();
+    target.restore();
   }
 
   // The things in front of the dog, with slightly soft edges. Painted again only after a change.
@@ -324,6 +346,12 @@ export function createStage({ canvas, dog, fetchFrame, rng = Math.random, onBrok
       // Things in front of the dog erase it, so the real desktop shows through.
       eraseWith(frontOf(drawnPicture));
     },
+
+    // Website: starts a movement of the sitting dog. False while it is not possible.
+    perform: (now, name) => action === null && blendStart === null && motion.perform(now, name),
+
+    // Website: whether the picture may stop here for a while.
+    isCalm: now => action === null && blendStart === null && motion.isCalm(now),
 
     // Whether the dog itself is at a window position given as 0..1.
     isDogAt(u, v) {
