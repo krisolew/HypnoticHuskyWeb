@@ -88,6 +88,27 @@ for (const [name, viewport] of [['a desktop', { width: 1280, height: 720 }], ['a
   });
 }
 
+test('nothing shows below the scene of a phone while the buttons sink', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('./');
+  await expect(page.locator('.has-live-dog')).toBeVisible();
+  const { sunk, strip } = await page.evaluate(async () => {
+    const [demo, dock, world] = ['.demo', '.dock', '.yard .world'].map(name => document.querySelector(name).getBoundingClientRect.bind(document.querySelector(name)));
+    const end = demo().bottom + window.scrollY - window.innerHeight; // where the desktop starts
+    window.scrollTo(0, end - window.innerHeight / 2);
+    await new Promise(done => setTimeout(done, 1200));
+    window.scrollTo(0, end);
+    let strip = 0;
+    for (const began = performance.now(); performance.now() - began < 1500;) {
+      await new Promise(requestAnimationFrame);
+      strip = Math.max(strip, Math.min(window.innerHeight, dock().top) - world().bottom);
+    }
+    return { sunk: dock().top >= window.innerHeight, strip };
+  });
+  expect(sunk).toBe(true);
+  expect(strip).toBeLessThan(1);
+});
+
 test('the live dog stops while it cannot be seen', async ({ page }) => {
   await page.goto('./');
   await expect(page.locator('.has-live-dog')).toBeVisible();
