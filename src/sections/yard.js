@@ -1,16 +1,41 @@
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { createLiveDog, DOG_RECT } from '../dog/live-dog.js';
-import { DOG_GROUND, dogView, mixViews, PAWS_ABOVE_DOCK } from '../scene/camera.js';
+import { DOG_GROUND, dogView, ease, mixViews, PAWS_ABOVE_DOCK, ramp } from '../scene/camera.js';
 import { SCENE } from '../scene/size.js';
 import { createSnow } from '../scene/snow.js';
+import { drawSpiral } from '../scene/spiral.js';
 
 const DOUBLE_CLICK = { mouse: 230, touch: 300 }; // the first one is the app's
 const LARGEST_CANVAS = 1700;
 
 gsap.registerPlugin(ScrollTrigger);
 
-// The yard with the live dog. The camera goes from the whole scene to the dog while the page scrolls.
+const NIGHT = '#14233a';
+
+// The windows of the desktop: they come, two are moved aside, and "Show desktop" sends the last one away.
+function deskTimeline(desk) {
+  const [player, budget, notes] = ['player', 'budget', 'notes'].map(name => desk.querySelector(`.window--${name}`));
+  const keys = desk.querySelectorAll('kbd');
+  const come = { autoAlpha: 0, scale: 0.86, y: 40 };
+  const there = { autoAlpha: 1, scale: 1, y: 0, duration: 0.07, ease: 'power2.out' };
+  return gsap.timeline({ paused: true, defaults: { ease: 'power1.inOut' } })
+    .fromTo(desk.querySelector('.desk__shade'), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.1 }, 0.02)
+    .fromTo(desk.querySelector('.desk__words'), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.08 }, 0.04)
+    .fromTo(desk.querySelector('.taskbar'), { autoAlpha: 0, yPercent: 110 }, { autoAlpha: 1, yPercent: 0, duration: 0.09 }, 0.04)
+    .fromTo(player, come, there, 0.1)
+    .fromTo(budget, come, there, 0.16)
+    .fromTo(notes, come, there, 0.22)
+    .to(player, { x: '-95vw', rotation: -3, duration: 0.2 }, 0.36)
+    .to(budget, { x: '95vw', rotation: 3, duration: 0.2 }, 0.48)
+    .to(keys, { y: 5, duration: 0.03, stagger: 0.012 }, 0.7)
+    .to(notes, { y: '60vh', scale: 0.1, autoAlpha: 0, duration: 0.09, ease: 'power2.in' }, 0.74)
+    .to(keys, { y: 0, duration: 0.03 }, 0.8)
+    .to({}, { duration: 0.01 }, 0.99);
+}
+
+// The yard with the live dog. The page scrolls the camera from the whole scene to the dog and back again, where the
+// scene turns out to be the wallpaper of a desktop.
 export function setUpYard({ moves, assets }) {
   const yard = document.querySelector('.yard');
   const view = yard.querySelector('.yard__view');
@@ -29,21 +54,51 @@ export function setUpYard({ moves, assets }) {
   let snow = null;
   let hero = null; // the views between which the camera moves
   let close = null;
-  let progress = 0;
   let current = null;
+  let at = {}; // scroll positions, in pixels
+  let isCovered = false; // by the spiral at the end
+
+  const desk = document.querySelector('.desk');
+  const wipe = desk.querySelector('.wipe');
+  const deskMoves = moves ? deskTimeline(desk) : null;
 
   function place() {
-    current = mixViews(hero, close, progress);
-    if (moves) {
-      // The snowdrift is up before the camera has arrived. It must not hide the paws on the way.
-      const covered = Math.min(dock.offsetHeight, progress * view.clientHeight);
-      current.y = Math.min(current.y, view.clientHeight - covered - PAWS_ABOVE_DOCK - DOG_GROUND * current.scale);
+    if (!moves) {
+      current = hero;
+      return;
     }
+    const y = window.scrollY;
+    const { height } = at;
+    const near = ramp(y, 0, height);
+    const back = ramp(y, at.desk - 0.35 * height, at.desk + 0.5 * height);
+    current = back > 0 ? mixViews(close, hero, back) : mixViews(hero, close, near);
+
+    // The snowdrift with the buttons comes with the page and sinks again before the desktop appears.
+    const sunk = ease(ramp(y, at.desk - 0.35 * height, at.desk - 0.02 * height));
+    dock.style.transform = sunk ? `translateY(${sunk * 125}%)` : '';
+    dock.style.opacity = sunk === 1 ? 0 : '';
+    // It is up before the camera has arrived. It must not hide the paws on the way.
+    const covered = Math.min(at.dock, near * height) * (1 - sunk);
+    if (covered > 0) current.y = Math.min(current.y, height - covered - PAWS_ABOVE_DOCK - DOG_GROUND * current.scale);
+
+    current.y = Math.max(current.y, height - covered - SCENE.height * current.scale); // nothing below the scene
+
     // Relative to the position that the style sheet gives the scene.
-    world.style.transform = progress === 0 ? '' : `translate(${current.x - hero.x}px, ${current.y - hero.y}px) scale(${current.scale / hero.scale})`;
-    heroText.style.opacity = Math.min(1, Math.max(0, 1.6 - progress * 7)); // gone before it reaches the header
-    document.querySelector('.header').classList.toggle('is-below', progress > 0.35);
+    world.style.transform = `translate(${current.x - hero.x}px, ${current.y - hero.y}px) scale(${current.scale / hero.scale})`;
+    heroText.style.opacity = Math.min(1, Math.max(0, 1.6 - near * 7)); // gone before it reaches the header
+    heroText.style.visibility = near > 0.3 ? 'hidden' : '';
+    document.querySelector('.header').classList.toggle('is-below', near > 0.35);
     sizeDog();
+
+    const desktop = ramp(y, at.desk + 0.1 * height, at.end);
+    deskMoves.progress(desktop);
+    const wound = ramp(desktop, 0.9, 1);
+    drawSpiral({ canvas: wipe, progress: wound, fill: NIGHT, middle: {
+      x: ((640 * hero.scale + hero.x) / view.clientWidth) * wipe.width, y: ((800 * hero.scale + hero.y) / height) * wipe.height } });
+    if (isCovered !== (wound === 1)) {
+      isCovered = wound === 1;
+      updateVisible();
+    }
   }
 
   function sizeDog() {
@@ -55,34 +110,31 @@ export function setUpYard({ moves, assets }) {
   }
 
   function measure() {
+    const { clientWidth: width, clientHeight: height } = view;
     hero = { x: world.offsetLeft, y: world.offsetTop, scale: world.offsetWidth / SCENE.width };
-    close = dogView({ width: view.clientWidth, height: view.clientHeight, dock: dock.offsetHeight });
-    snow?.resize();
+    if (moves) {
+      at = { height, dock: dock.offsetHeight, desk: desk.offsetTop, end: desk.offsetTop + desk.offsetHeight - height };
+      close = dogView({ width, height, dock: at.dock });
+      // The windows of the desktop are placed around the dog.
+      desk.style.setProperty('--dog-x', `${640 * hero.scale + hero.x}px`);
+      desk.style.setProperty('--words', `${desk.querySelector('.desk__words').offsetHeight + 8}px`);
+      desk.style.setProperty('--dog-y', `${790 * hero.scale + hero.y}px`);
+      if (wipe.width !== width || wipe.height !== height) Object.assign(wipe, { width, height });
+      snow.resize();
+    }
     place();
   }
 
   if (moves) {
     snow = createSnow({ canvas: yard.querySelector('.snow') });
-    ScrollTrigger.create({
-      trigger: demo, start: 'top bottom', end: 'top top',
-      onUpdate: self => {
-        progress = self.progress;
-        place();
-      },
-      onRefresh: self => {
-        progress = self.progress;
-        measure();
-      },
-    });
+    ScrollTrigger.create({ trigger: yard, start: 'top top', end: 'bottom top', onUpdate: place, onRefresh: measure });
     gsap.ticker.add((_time, delta) => {
-      if (lively && inView && !document.hidden) snow.draw(Math.min(delta, 100) / 1000, window.scrollY);
+      if (lively && inView && !isCovered && !document.hidden) snow.draw(Math.min(delta, 100) / 1000, window.scrollY);
     });
   }
-  measure();
-  window.addEventListener('resize', measure);
 
   function updateVisible() {
-    dog?.setVisible(inView && !document.hidden);
+    dog?.setVisible(inView && !isCovered && !document.hidden);
     view.classList.toggle('is-resting', !lively || !inView);
   }
   new IntersectionObserver(([entry]) => {
@@ -90,6 +142,8 @@ export function setUpYard({ moves, assets }) {
     updateVisible();
   }).observe(view);
   document.addEventListener('visibilitychange', updateVisible);
+  measure();
+  window.addEventListener('resize', measure);
 
   // ---- clicking the dog
 

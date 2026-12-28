@@ -14,6 +14,7 @@ export function createSnow({ canvas, rng = Math.random }) {
 
   return {
     resize() {
+      if (canvas.clientWidth === width && canvas.clientHeight === height) return;
       const ratio = Math.min(2, window.devicePixelRatio);
       width = canvas.clientWidth;
       height = canvas.clientHeight;
