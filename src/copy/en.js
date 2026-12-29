@@ -1,7 +1,8 @@
-// All words of the site. A translation is another module of the same shape.
+// All English words of the site. A translation is another module of the same shape, listed in vite.config.js.
 // {version}, {size}, {file} and {date} are replaced with the data of the release in site.config.js.
 export const copy = {
   lang: 'en',
+  locale: 'en-GB',
   meta: {
     title: 'HypnoticHusky: a husky that lives on your Windows desktop',
     description: 'A free Windows app with an illustrated husky. It lives in a snowy yard below your windows, and reacts when you click it.',
@@ -10,6 +11,7 @@ export const copy = {
   header: {
     skip: 'Skip to the content',
     home: 'HypnoticHusky, back to the top',
+    languages: 'Language of the page',
     pause: 'Pause motion',
     play: 'Play motion',
     download: 'Download',

@@ -20,7 +20,7 @@ npm test              # tests dist/, so build first
 | Path | Content |
 |---|---|
 | `site.config.js` | Address of the site, repository, and the release that is offered |
-| `src/copy/en.js` | All words |
+| `src/copy/en.js`, `pl.js` | All words, in English and Polish. Both need the same texts, and a test checks that |
 | `src/dog` | The live dog, ported from the app. See `SOURCE.md` there |
 | `src/scene` | Camera, snow, spiral, places of the dogs that do not move |
 | `src/sections` | What moves in each section |
@@ -28,6 +28,7 @@ npm test              # tests dist/, so build first
 | `scripts/shots.js`, `poses.js`, `social.js` | Pictures for checking the page, and the social preview |
 
 The pages are filled in while building (`vite.config.js`), so the text and the download link work without JavaScript.
+The Polish pages are the same two files, built once more under `pl/`. The switch in the header is a plain link.
 The class `moves` on `<html>` switches the pinned, moving version on. Without it, or with reduced motion, the same content
 is a plain page.
 

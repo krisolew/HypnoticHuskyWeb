@@ -1,4 +1,3 @@
-import { copy } from './copy/en.js';
 import { setUpDownload } from './sections/download.js';
 import { setUpYard } from './sections/yard.js';
 import { setUpYear } from './sections/year.js';
@@ -14,7 +13,7 @@ const pause = document.querySelector('.pause');
 let playing = moves;
 
 function showPlaying() {
-  const text = playing ? copy.header.pause : copy.header.play;
+  const text = playing ? pause.dataset.pause : pause.dataset.play;
   pause.setAttribute('aria-label', text);
   pause.title = text;
   pause.classList.toggle('is-paused', !playing);

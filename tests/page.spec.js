@@ -1,6 +1,8 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+import { copy as en } from '../src/copy/en.js';
+import { copy as pl } from '../src/copy/pl.js';
 
 const WINDOWS = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36';
 const PHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
@@ -23,21 +25,23 @@ async function scrollThrough(page) {
   });
 }
 
-test('scrolling through the page causes no errors, no outside requests and no sideways scrolling', async ({ page, baseURL }) => {
-  const problems = watch(page);
-  const outside = [];
-  page.on('request', request => {
-    const { origin, protocol } = new URL(request.url());
-    if (protocol.startsWith('http') && origin !== new URL(baseURL).origin) outside.push(request.url());
+for (const [folder, asleep] of [['', en.download.asleep], ['pl/', pl.download.asleep]]) {
+  test(`scrolling through ./${folder} causes no errors, no outside requests and no sideways scrolling`, async ({ page, baseURL }) => {
+    const problems = watch(page);
+    const outside = [];
+    page.on('request', request => {
+      const { origin, protocol } = new URL(request.url());
+      if (protocol.startsWith('http') && origin !== new URL(baseURL).origin) outside.push(request.url());
+    });
+    await page.goto(`./${folder}`);
+    await expect(page.locator('.has-live-dog')).toBeVisible();
+    await scrollThrough(page);
+    await expect(page.getByAltText(asleep)).toBeInViewport();
+    expect(problems).toEqual([]);
+    expect(outside).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   });
-  await page.goto('./');
-  await expect(page.locator('.has-live-dog')).toBeVisible();
-  await scrollThrough(page);
-  await expect(page.getByAltText('The husky, curled up asleep in the snow.')).toBeInViewport();
-  expect(problems).toEqual([]);
-  expect(outside).toEqual([]);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
-});
+}
 
 test('the camera follows a jump of the page softly and arrives', async ({ page }) => {
   await page.goto('./');
@@ -219,6 +223,6 @@ test.describe('the build', () => {
     const html = build({ SITE_URL: 'https://example.org/' }, 'test-results/root');
     expect(html).toContain('<link rel="canonical" href="https://example.org/">');
     expect(html).not.toContain('HypnoticHuskyWeb/assets');
-    expect(html).toMatch(/src="\/assets\/index-/);
+    expect(html).toMatch(/src="\/assets\/main-/);
   });
 });
