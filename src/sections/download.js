@@ -1,5 +1,3 @@
-import { copy } from '../copy/en.js';
-
 const isWindows = () => /Windows/i.test(navigator.userAgentData?.platform ?? navigator.userAgent);
 
 // On other systems the installer is of no use, so there the main action is to take the link to a Windows PC.
@@ -14,11 +12,11 @@ export function setUpDownload() {
       const word = button.querySelector('span') ?? button;
       try {
         await navigator.clipboard.writeText(address);
-        answer.textContent = copy.download.copied;
-        word.textContent = copy.download.copied;
+        answer.textContent = answer.dataset.copied;
+        word.textContent = answer.dataset.copied;
         setTimeout(() => { word.textContent = button.dataset.label; }, 2500);
       } catch {
-        answer.textContent = `${copy.download.notCopied} ${address}`;
+        answer.textContent = `${answer.dataset.notCopied} ${address}`;
         answer.scrollIntoView({ block: 'center' });
       }
     });

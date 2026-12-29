@@ -11,10 +11,14 @@
   --snow-shade: #bacbdb;
   --amber: #f2b75c;
   --ink: #1d2430;
-  --display: 'Almendra', Georgia, serif;
+  --name: 'Almendra', Georgia, serif;
+  --display: var(--name);
   --text: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
   --edge: clamp(1.25rem, 5vw, 5rem);
 }
+
+/* Almendra has no ą, ć, ę, ś, ź and ż, so in Polish only the name of the app is set in it. */
+:root:lang(pl) { --display: var(--text); }
 
 *, ::before, ::after { box-sizing: border-box; }
 html { background: var(--night); -webkit-text-size-adjust: 100%; scroll-padding-top: 5.5rem; } /* room for the header */
@@ -32,7 +36,7 @@ main:focus { outline: none; }
 
 .header { position: fixed; z-index: 10; inset: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .75rem var(--edge); pointer-events: none; }
 .header > * { pointer-events: auto; }
-.brand { display: inline-flex; align-items: center; gap: .6rem; min-height: 44px; color: var(--snow); font: 700 1.3rem/1 var(--display); text-decoration: none; }
+.brand { display: inline-flex; align-items: center; gap: .6rem; min-height: 44px; color: var(--snow); font: 700 1.3rem/1 var(--name); text-decoration: none; }
 .brand svg { width: 2.4rem; fill: none; stroke: currentColor; stroke-width: 4.4; stroke-linecap: round; stroke-linejoin: round; }
 /* The name is already the title of the page, so the header repeats it only further down. */
 .moves .brand span { opacity: 0; transition: opacity .3s; }
@@ -40,6 +44,10 @@ main:focus { outline: none; }
 .header::before { content: ''; position: absolute; z-index: -1; inset: 0 0 -1.5rem; background: linear-gradient(rgb(16 28 48 / 72%), transparent); }
 .header.is-solid::before { inset: 0; background: var(--night); border-bottom: 2px solid var(--violet); }
 .header__actions { display: flex; align-items: center; gap: .75rem; }
+.languages { display: flex; }
+.languages a { display: grid; place-items: center; min-width: 44px; min-height: 44px; color: inherit; font-weight: 600; font-size: 1rem; text-decoration: none; }
+.languages a:hover { text-decoration: underline; text-underline-offset: .3em; }
+.languages a[aria-current='true'] { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: .3em; }
 .action { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: .6rem 1.5rem; border: 2px solid var(--ink); border-radius: 1.6rem 1.3rem 1.8rem 1.2rem; background: var(--amber); color: var(--ink); font: 650 1.15rem/1.2 var(--text); text-decoration: none; cursor: pointer; }
 .action:hover { background: #ffd07f; }
 .action--small { min-height: 44px; padding: .4rem 1.1rem; font-size: 1rem; }
@@ -87,7 +95,7 @@ main:focus { outline: none; }
 
 .hero { position: absolute; inset: 0 0 auto; height: 100vh; height: 100svh; pointer-events: none; }
 .hero__text { position: relative; padding: clamp(5rem, 13svh, 9rem) var(--edge) 0; max-width: calc(34rem + var(--edge)); }
-.hero h1 { font-size: clamp(2.9rem, 1.6rem + 4.6vw, 6rem); line-height: .95; letter-spacing: -.01em; }
+.hero h1 { font-family: var(--name); font-size: clamp(2.9rem, 1.6rem + 4.6vw, 6rem); line-height: .95; letter-spacing: -.01em; }
 .hero__promise { margin-top: 1rem; font-size: clamp(1.2rem, 1rem + .8vw, 1.6rem); line-height: 1.35; max-width: 30ch; text-wrap: balance; }
 .hero .for-windows, .hero .for-others { margin-top: 1.4rem; pointer-events: auto; }
 .hero .action { pointer-events: auto; }
@@ -246,7 +254,7 @@ kbd { display: inline-block; min-width: 2.2em; padding: .15em .5em .2em; border:
 /* ---- The licence page */
 
 .paper { background: var(--snow); color: var(--ink); }
-.paper__header { padding: 1rem var(--edge); }
+.paper__header { display: flex; align-items: center; justify-content: space-between; padding: 1rem var(--edge); }
 .paper .brand { color: var(--ink); }
 .paper__page { max-width: calc(44rem + 2 * var(--edge)); margin: auto; padding: 1.5rem var(--edge) 5rem; }
 .paper__page h1 { font-size: clamp(2.6rem, 2rem + 3vw, 4rem); line-height: 1; }
@@ -322,5 +330,7 @@ kbd { display: inline-block; min-width: 2.2em; padding: .15em .5em .2em; border:
 }
 @media (max-width: 479px) {
   .header .brand span { display: none; }
+  .header, .header__actions { gap: .4rem; }
+  .header .action--small { padding-inline: .8rem; }
   .hero h1 { font-size: 2.75rem; }
 }

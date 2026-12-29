@@ -1,6 +1,6 @@
 {
   "name": "hypnotic-husky-web",
-  "version": "0.2.3",
+  "version": "0.3.0",
   "description": "The landing page of HypnoticHusky",
   "private": true,
   "type": "module",
