@@ -11,9 +11,9 @@ export const site = {
   // RELEASING.md says how to fill this in. Until published is true, the page says "coming soon" and has no link.
   release: {
     published: true,
-    version: '2.4.1',
+    version: '2.8.1',
     date: '2026-12-31',
-    bytes: 151109209,
-    sha256: 'a40cc66c6c3e653c8b1fbfa5c3ca36a815eb4ad1df3e6dfc820e05c9d3321182',
+    bytes: 156686273,
+    sha256: 'c0fb6909a80ba7ab9612c39532fd3e7e6e2aeae574379da28d77da27b1345b9a',
   },
 };
