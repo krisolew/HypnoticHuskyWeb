@@ -283,7 +283,7 @@ kbd { display: inline-block; min-width: 2.2em; padding: .15em .5em .2em; border:
 .moves .window--budget { width: clamp(17rem, 38vw, 40rem); height: clamp(14rem, 50svh, 32rem); left: min(100vw - clamp(17rem, 38vw, 40rem) - 3vw, var(--dog-x) + 7vw); top: calc(var(--dog-y) - 32svh); }
 
 /* Lies over the end of the yard. The script shows it when the spiral there has covered everything. */
-.moves .year { position: relative; margin-top: -300vh; margin-top: -300svh; height: 740vh; height: 740svh; pointer-events: none; }
+.moves .year { position: relative; margin-top: -300vh; margin-top: -300svh; height: 810vh; height: 810svh; pointer-events: none; }
 .moves .year__view { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; padding: 0; background: var(--night); opacity: 0; }
 .moves .year__scroll { position: absolute; inset: 0; overflow: hidden; border: 0; border-radius: 0; }
 .moves .year__world { position: absolute; left: 0; top: 0; width: 2000px; height: 1125px; min-width: 0; transform-origin: 0 0; }
@@ -311,6 +311,19 @@ kbd { display: inline-block; min-width: 2.2em; padding: .15em .5em .2em; border:
 .moves .download__edge { display: block; }
 .moves .den__dog { animation: sleep 5.2s ease-in-out infinite alternate; }
 .is-paused .den__dog { animation-play-state: paused; }
+/* Both dogs and the rope are one picture, which leans to one side and the other over the paws. */
+.tug { transform-origin: 50% 94.4%; }
+.moves .tug { animation: tug 3.6s ease-in-out infinite; }
+.is-paused .tug { animation-play-state: paused; }
+@keyframes tug {
+  0%, 100% { transform: skewX(0); }
+  18% { transform: skewX(1.8deg); }
+  30% { transform: skewX(.9deg); }
+  44% { transform: skewX(1.5deg); }
+  68% { transform: skewX(-1.9deg); }
+  82% { transform: skewX(-1deg); }
+  90% { transform: skewX(-1.5deg); }
+}
 @keyframes sleep {
   from { transform: scaleY(1); }
   to { transform: scaleY(1.018); }
@@ -318,7 +331,7 @@ kbd { display: inline-block; min-width: 2.2em; padding: .15em .5em .2em; border:
 
 @media (max-aspect-ratio: 4/5) {
   .moves .desk { height: 500vh; height: 500svh; }
-  .moves .year { height: 640vh; height: 640svh; }
+  .moves .year { height: 700vh; height: 700svh; }
   .moves .desk__shade { background: rgb(16 28 48 / 78%); -webkit-mask-image: linear-gradient(#000 45%, transparent 60%); mask-image: linear-gradient(#000 45%, transparent 60%); }
   .moves .window--budget { height: 40svh; top: max(var(--words), var(--dog-y) - 21svh); }
   .moves .window--notes { height: 32svh; top: max(var(--words), var(--dog-y) - 18svh); }

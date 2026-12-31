@@ -68,7 +68,9 @@ export const copy = {
     pond: 'The husky can hunt. Sometimes it comes back from the pond with a fish for you.',
     hillTitle: 'Howling on the hill',
     hill: 'It loves to howl. Carry it up the hill, or anywhere else you like.',
-    picture: 'The yard with the husky in four places: asleep in its bed, eating at the bowl, catching a fish at the pond and howling on the hill.',
+    friendTitle: 'A friend to play with',
+    friend: 'Invite a second dog from the icon near the clock. Click the rope in the yard, and both pull on it.',
+    picture: 'The yard with the husky in five places: asleep in its bed, eating at the bowl, catching a fish at the pond, howling on the hill, and pulling on a rope with its friend, a cream-coloured dog.',
   },
   seasons: {
     title: 'Four seasons, one yard',
