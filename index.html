@@ -179,6 +179,12 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentEl
           <span class="still__shade" style="{{still.hill.shade}}"></span>
           <img src="/assets/stills/hill.webp" style="{{still.hill.dog}}" width="1152" height="864" alt="" loading="lazy" decoding="async">
         </div>
+        <div class="still" data-still="friend">
+          <img src="/assets/stills/no-rope.webp" style="{{still.friend.rope}}" width="552" height="220" alt="" loading="lazy" decoding="async">
+          <span class="still__shade" style="{{still.friend.friendShade}}"></span>
+          <span class="still__shade" style="{{still.friend.huskyShade}}"></span>
+          <img class="tug" src="/assets/stills/friend.webp" style="{{still.friend.dogs}}" width="1518" height="792" alt="" loading="lazy" decoding="async">
+        </div>
       </div>
     </div>
     <canvas class="wipe" aria-hidden="true"></canvas>
@@ -195,6 +201,7 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentEl
         <li class="stop"><h3>{{day.bowlTitle}}</h3><p>{{day.bowl}}</p></li>
         <li class="stop"><h3>{{day.pondTitle}}</h3><p>{{day.pond}}</p></li>
         <li class="stop"><h3>{{day.hillTitle}}</h3><p>{{day.hill}}</p></li>
+        <li class="stop"><h3>{{day.friendTitle}}</h3><p>{{day.friend}}</p></li>
       </ol>
     </section>
     <section class="card seasons" aria-labelledby="seasons-title">

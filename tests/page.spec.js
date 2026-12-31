@@ -68,6 +68,7 @@ test('the camera follows a jump of the page softly and arrives', async ({ page }
 
 for (const [name, viewport] of [['a desktop', { width: 1280, height: 720 }], ['a phone', { width: 390, height: 844 }]]) {
   test(`a pinned scene always fills the window of ${name}, also while it follows the page`, async ({ page }) => {
+    test.setTimeout(60000); // it looks at every quarter of a window in both directions, which takes WebKit half a minute
     await page.setViewportSize(viewport);
     await page.goto('./');
     await expect(page.locator('.has-live-dog')).toBeVisible();
@@ -130,7 +131,7 @@ test('with reduced motion nothing is pinned and every word can be seen', async (
   const problems = watch(page);
   await page.goto('./');
   expect(await page.locator('.moves').count()).toBe(0);
-  for (const name of ['It lives under your windows', 'A day of a husky', 'At the bowl', 'Howling on the hill', 'Four seasons, one yard', 'Take it home']) {
+  for (const name of ['It lives under your windows', 'A day of a husky', 'At the bowl', 'Howling on the hill', 'A friend to play with', 'Four seasons, one yard', 'Take it home']) {
     const heading = page.getByRole('heading', { name });
     await heading.scrollIntoViewIfNeeded();
     await expect(heading).toBeInViewport();

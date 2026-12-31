@@ -12,15 +12,17 @@ const STOPS = [
   { name: 'bowl', middle: [1325, 765], size: [500, 370] },
   { name: 'pond', middle: [490, 735], size: [500, 370] },
   { name: 'hill', middle: [1840, 490], size: [400, 300] },
+  { name: 'friend', middle: [860, 910], size: [720, 400], tall: [690, 400] }, // two dogs need the width
 ];
 const SEASONS = ['winter', 'spring', 'summer', 'autumn'];
 
 // Parts of the way through this section, 0..1.
-const UNWIND = [0, 0.05];
-const STOP = 0.13; // for each stop
-const TRAVEL = 0.055; // the part of it that the camera takes to the next one
-const BACK = [4 * STOP, 4 * STOP + 0.08]; // to the whole scene
-const WIPES = [[0.65, 0.73], [0.77, 0.85], [0.88, 0.96]];
+const UNWIND = [0, 0.044];
+const STOP = 0.115; // for each stop
+const TRAVEL = 0.049; // the part of it that the camera takes to the next one
+const LAST = STOPS.length - 1;
+const BACK = [STOPS.length * STOP, STOPS.length * STOP + 0.07]; // to the whole scene
+const WIPES = [[0.69, 0.76], [0.795, 0.865], [0.895, 0.965]];
 
 // The pinned scene in which the camera visits the places of a day, and which then goes through the seasons.
 export function setUpYear() {
@@ -40,6 +42,7 @@ export function setUpYear() {
   let size = null;
   let views = [];
   let whole = null;
+  let cardRise = 0; // pixels that the card goes up for the last stop
   let start = 0; // scroll positions, in pixels
   let end = 0;
   let placedAt = null;
@@ -56,8 +59,10 @@ export function setUpYear() {
     // Beside the card with the words on wide windows, above it on tall ones.
     const part = isTall ? 0.72 : 1;
     const free = isTall ? { share: [1, 0.5], at: [0.5, 0.36] } : { share: [0.6, 0.85], at: [0.66, 0.5] };
-    views = STOPS.map(stop => viewOf({ ...size, middle: stop.middle, size: stop.size.map(length => length * part), ...free }));
+    views = STOPS.map(stop => viewOf({ ...size, middle: stop.middle, size: (isTall && stop.tall) || stop.size.map(length => length * part), ...free }));
     whole = viewOf({ ...size, middle: [isTall ? 985 : 940, 620], size: [SCENE.width, SCENE.height] });
+    // The two dogs are at the lower end of the scene, which cannot go up any further, so on tall windows the card does.
+    cardRise = isTall ? dayCard.offsetTop - seasonCard.offsetTop : 0;
     start = year.offsetTop + size.height;
     end = year.offsetTop + year.offsetHeight - size.height;
     placedAt = null;
@@ -65,11 +70,11 @@ export function setUpYear() {
   }
 
   function cameraAt(t) {
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < LAST; i++) {
       const border = (i + 1) * STOP;
       if (t < border + TRAVEL / 2) return t < border - TRAVEL / 2 ? views[i] : travel(views[i], views[i + 1], ramp(t, border - TRAVEL / 2, border + TRAVEL / 2), size);
     }
-    return travel(views[3], whole, ramp(t, ...BACK), size);
+    return travel(views[LAST], whole, ramp(t, ...BACK), size);
   }
 
   function place() {
@@ -85,16 +90,17 @@ export function setUpYear() {
     for (const layer of layers) layer.style.transform = `translate(${camera.x}px, ${camera.y}px) scale(${camera.scale})`;
 
     // Only one dog at a time. They change while the camera is on its way.
-    const stopAt = Math.min(3, Math.floor(t / STOP));
+    const stopAt = Math.min(LAST, Math.floor(t / STOP));
     const inDay = t < BACK[0];
     STOPS.forEach(({ name }, i) => {
       const [from, to] = [i * STOP, (i + 1) * STOP];
       const opacity = Math.min(i === 0 ? 1 : ramp(t, from, from + 0.012), 1 - ramp(t, to - 0.012, to));
       show(dogs[name], opacity);
-      show(stops[i], Math.min(i === 0 ? 1 : ramp(t, from, from + 0.015), i === 3 ? 1 : 1 - ramp(t, to - 0.015, to)));
+      show(stops[i], Math.min(i === 0 ? 1 : ramp(t, from, from + 0.015), i === LAST ? 1 : 1 - ramp(t, to - 0.015, to)));
     });
     show(dogs.blanket, ramp(t, BACK[0] + 0.01, BACK[0] + 0.03));
     stops.forEach((stop, i) => stop.toggleAttribute('data-now', inDay && i === stopAt));
+    dayCard.style.transform = cardRise ? `translateY(${-cardRise * ease(ramp(t, LAST * STOP - TRAVEL / 2, LAST * STOP + TRAVEL / 2))}px)` : '';
     winding.style.strokeDashoffset = 1 - ramp(t, 0, BACK[0]);
     show(dayCard, Math.min(ramp(t, 0.03, 0.05), 1 - ramp(t, BACK[0], BACK[0] + 0.03)));
     show(seasonCard, ramp(t, BACK[0] + 0.05, BACK[1]));

@@ -68,7 +68,9 @@ export const copy = {
     pond: 'Husky umie polować. Czasem wraca znad stawu z rybą dla Ciebie.',
     hillTitle: 'Wycie na wzgórzu',
     hill: 'Uwielbia wyć. Zanieś go na wzgórze albo w dowolne inne miejsce.',
-    picture: 'Podwórko z husky w czterech miejscach: śpi w legowisku, je z miski, łapie rybę w stawie i wyje na wzgórzu.',
+    friendTitle: 'Przyjaciel do zabawy',
+    friend: 'Zaproś drugiego psa, klikając ikonę obok zegara. Potem kliknij linę na podwórku, a oba zaczną ją przeciągać.',
+    picture: 'Podwórko z husky w pięciu miejscach: śpi w legowisku, je z miski, łapie rybę w stawie, wyje na wzgórzu i przeciąga linę z przyjacielem, kremowym psem.',
   },
   seasons: {
     title: 'Cztery pory roku, jedno podwórko',
