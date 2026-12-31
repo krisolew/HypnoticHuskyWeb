@@ -12,7 +12,7 @@ export const site = {
   release: {
     published: true,
     version: '2.4.1',
-    date: '2026-12-30',
+    date: '2026-12-31',
     bytes: 151109209,
     sha256: 'a40cc66c6c3e653c8b1fbfa5c3ca36a815eb4ad1df3e6dfc820e05c9d3321182',
   },
