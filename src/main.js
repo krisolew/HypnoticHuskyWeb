@@ -5,7 +5,7 @@ import { setUpYear } from './sections/year.js';
 const root = document.documentElement;
 const moves = root.classList.contains('moves');
 const yard = setUpYard({ moves, assets: `${import.meta.env.BASE_URL}assets/` });
-if (moves) setUpYear();
+const year = moves ? setUpYear() : null;
 setUpDownload();
 window.hypnoticHusky = { ready: yard.ready }; // for the tests
 
@@ -33,4 +33,5 @@ pause.addEventListener('click', () => {
   playing = !playing;
   showPlaying();
   yard.setLively(playing);
+  year?.setLively(playing);
 });
