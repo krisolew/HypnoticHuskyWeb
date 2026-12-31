@@ -162,7 +162,7 @@ kbd { display: inline-block; min-width: 2.2em; padding: .15em .5em .2em; border:
 .desk__picture, .desk__picture picture, .still, .year__world picture { position: absolute; inset: 0; }
 .desk__picture picture img, .year__world picture img { display: block; width: 100%; height: 100%; }
 .still { pointer-events: none; }
-.still img, .still__shade { position: absolute; }
+.still :is(img, canvas), .still__shade { position: absolute; }
 .still__shade { background: radial-gradient(closest-side, rgb(28 40 66 / 46%) 30%, transparent); }
 .desk .wipe { display: none; }
 
@@ -311,19 +311,6 @@ kbd { display: inline-block; min-width: 2.2em; padding: .15em .5em .2em; border:
 .moves .download__edge { display: block; }
 .moves .den__dog { animation: sleep 5.2s ease-in-out infinite alternate; }
 .is-paused .den__dog { animation-play-state: paused; }
-/* Both dogs and the rope are one picture, which leans to one side and the other over the paws. */
-.tug { transform-origin: 50% 94.4%; }
-.moves .tug { animation: tug 3.6s ease-in-out infinite; }
-.is-paused .tug { animation-play-state: paused; }
-@keyframes tug {
-  0%, 100% { transform: skewX(0); }
-  18% { transform: skewX(1.8deg); }
-  30% { transform: skewX(.9deg); }
-  44% { transform: skewX(1.5deg); }
-  68% { transform: skewX(-1.9deg); }
-  82% { transform: skewX(-1deg); }
-  90% { transform: skewX(-1.5deg); }
-}
 @keyframes sleep {
   from { transform: scaleY(1); }
   to { transform: scaleY(1.018); }

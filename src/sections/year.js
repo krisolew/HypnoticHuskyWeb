@@ -3,6 +3,7 @@ import { clamp, ease, ramp, travel, viewOf } from '../scene/camera.js';
 import { onSoftScroll, softScroll } from '../scene/follow.js';
 import { SCENE } from '../scene/size.js';
 import { drawSpiral } from '../scene/spiral.js';
+import { createTug } from '../scene/tug.js';
 
 const NIGHT = '#14233a';
 
@@ -37,6 +38,7 @@ export function setUpYear() {
   const names = [...seasonCard.querySelectorAll('.season')];
   const dogs = Object.fromEntries([...year.querySelectorAll('.still')].map(dog => [dog.dataset.still, dog]));
   const pictures = SEASONS.map(season => world.querySelector(`[data-season="${season}"]`));
+  const tug = createTug(dogs.friend.querySelector('.tug'));
   const winding = dayCard.querySelector('.winding path');
 
   let size = null;
@@ -96,6 +98,7 @@ export function setUpYear() {
       const [from, to] = [i * STOP, (i + 1) * STOP];
       const opacity = Math.min(i === 0 ? 1 : ramp(t, from, from + 0.012), 1 - ramp(t, to - 0.012, to));
       show(dogs[name], opacity);
+      if (name === 'friend') tug.setVisible(opacity > 0);
       show(stops[i], Math.min(i === 0 ? 1 : ramp(t, from, from + 0.015), i === LAST ? 1 : 1 - ramp(t, to - 0.015, to)));
     });
     show(dogs.blanket, ramp(t, BACK[0] + 0.01, BACK[0] + 0.03));
@@ -165,4 +168,5 @@ export function setUpYear() {
     measure();
     place();
   });
+  return { setLively: tug.setLively };
 }

@@ -125,6 +125,48 @@ test('the live dog stops while it cannot be seen', async ({ page }) => {
   await expect.poll(runs).toBe(true);
 });
 
+test('only the legs of the pulling dogs bend, and the pause button stops them', async ({ page }) => {
+  await page.goto('./');
+  await expect(page.locator('.has-live-dog')).toBeVisible();
+  await page.evaluate(() => {
+    const year = document.querySelector('.year');
+    window.scrollTo(0, year.offsetTop + window.innerHeight + 0.52 * (year.offsetHeight - 2 * window.innerHeight));
+  });
+  const canvas = page.locator('canvas.tug');
+  await expect(canvas).toBeVisible();
+  // How far the left outline of the friend moves in some rows: at the tail, the back and the paws.
+  const moved = await canvas.evaluate(async element => {
+    const context = element.getContext('2d');
+    const edge = y => {
+      const { data } = context.getImageData(0, y, element.width, 1);
+      let x = 0;
+      while (data[x * 4 + 3] < 128) x++;
+      return x;
+    };
+    const seen = [100, 300, 460, 680].map(y => ({ y, low: Infinity, high: -Infinity }));
+    for (const began = performance.now(); performance.now() - began < 4000;) {
+      await new Promise(done => setTimeout(done, 50));
+      for (const row of seen) {
+        const x = edge(row.y);
+        row.low = Math.min(row.low, x);
+        row.high = Math.max(row.high, x);
+      }
+    }
+    return seen.map(({ low, high }) => high - low);
+  });
+  const [tail, back, thigh, paws] = moved;
+  expect(tail).toBeGreaterThan(8);
+  expect(Math.abs(back - tail)).toBeLessThanOrEqual(2);
+  expect(Math.abs(thigh - tail)).toBeLessThanOrEqual(2);
+  expect(paws).toBeLessThan(tail / 3);
+
+  await page.getByRole('button', { name: 'Pause motion' }).click();
+  const drawn = () => canvas.evaluate(element => element.toDataURL());
+  const before = await drawn();
+  await page.waitForTimeout(300);
+  expect(await drawn()).toBe(before);
+});
+
 test('with reduced motion nothing is pinned and every word can be seen', async ({ browser, baseURL }) => {
   const context = await browser.newContext({ baseURL, reducedMotion: 'reduce' });
   const page = await context.newPage();
